@@ -1,0 +1,24 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!-- Use Roslyn for localized resources when the Windows SDK's AL.exe is absent. -->
+  <Target Name="GenerateSatelliteAssemblies" Condition="'@(_SatelliteAssemblyResourceInputs)' != ''"
+          Outputs="$(IntermediateOutputPath)%(_SatelliteAssemblyResourceInputs.Culture)\$(TargetName).resources.dll">
+    <PropertyGroup>
+      <SatelliteDir>$(IntermediateOutputPath)%(_SatelliteAssemblyResourceInputs.Culture)</SatelliteDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(SatelliteDir)" />
+    <GetAssemblyIdentity AssemblyFiles="@(IntermediateAssembly)">
+      <Output TaskParameter="Assemblies" ItemName="LauncherAssemblyIdentity" />
+    </GetAssemblyIdentity>
+    <ItemGroup>
+      <SatelliteAttribute Include="System.Reflection.AssemblyCultureAttribute">
+        <_Parameter1>%(_SatelliteAssemblyResourceInputs.Culture)</_Parameter1>
+      </SatelliteAttribute>
+      <SatelliteAttribute Include="System.Reflection.AssemblyVersionAttribute">
+        <_Parameter1>%(LauncherAssemblyIdentity.Version)</_Parameter1>
+      </SatelliteAttribute>
+    </ItemGroup>
+    <WriteCodeFragment Language="C#" AssemblyAttributes="@(SatelliteAttribute)" OutputFile="$(SatelliteDir)\Satellite.cs" />
+    <Csc ToolPath="$(CscToolPath)" TargetType="library" Sources="$(SatelliteDir)\Satellite.cs"
+         Resources="@(_SatelliteAssemblyResourceInputs)" OutputAssembly="$(SatelliteDir)\$(TargetName).resources.dll" />
+  </Target>
+</Project>

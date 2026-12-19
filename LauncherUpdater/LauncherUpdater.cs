@@ -49,18 +49,41 @@ namespace LauncherUpdater
 
             // Download Launcher
             downloadForm.UpdateDownload(5, $"Downloading {appName}...");
-            WebClient downloadClient = new WebClient();
-            downloadClient.DownloadFile(new Uri(downloadUrl), $"{appName.ToLower()}_latest.zip");
+            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string zipFilePath = Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip");
+            DownloadFile(downloadUrl, zipFilePath);
 
             // Extract the app into the corresponding folder
             downloadForm.UpdateDownload(60, $"Installing {appName}...");
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
             string targetDirectory = currentAppDirectory;
-            ExtractZipWithOverwrite(Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip"), targetDirectory);
-            File.Delete(Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip"));
+            ExtractZipWithOverwrite(zipFilePath, targetDirectory);
+            File.Delete(zipFilePath);
 
             downloadForm.UpdateDownload(100, "Download Complete!");
             return targetDirectory;
+        }
+
+        private static void DownloadFile(string downloadUrl, string destinationPath)
+        {
+            if (string.IsNullOrWhiteSpace(downloadUrl))
+            {
+                throw new InvalidOperationException("The latest release does not contain a valid download URL.");
+            }
+
+            using (HttpClient client = new HttpClient())
+            {
+                client.Timeout = TimeSpan.FromMinutes(10);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("SotNRandomizerLauncherUpdater");
+                using (HttpResponseMessage response = client.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+                {
+                    response.EnsureSuccessStatusCode();
+                    using (Stream contentStream = response.Content.ReadAsStreamAsync().GetAwaiter().GetResult())
+                    using (FileStream fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                    {
+                        contentStream.CopyTo(fileStream);
+                    }
+                }
+            }
         }
 
         public static void ExtractZipWithOverwrite(string zipFilePath, string extractPath)

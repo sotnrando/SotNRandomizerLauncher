@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Net;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -13,12 +14,16 @@ namespace SotNRandomizerLauncher
         /// Punto de entrada principal para la aplicación.
         /// </summary>
         [STAThread]
-        static void Main()
+        static void Main(string[] args)
         {
+            // GitHub (where release assets are hosted) requires TLS 1.2. On older Windows
+            // versions .NET Framework negotiates TLS 1.0 by default, which makes downloads
+            // fail with "An exception occurred during a WebClient request."
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
             EnsureUserSettingsFile();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new frmMain());
+            Application.Run(new frmMain(args.Contains("--online"), args.Contains("--demo")));
         }
 
         // App.config delega <appSettings> a este archivo externo via configSource.

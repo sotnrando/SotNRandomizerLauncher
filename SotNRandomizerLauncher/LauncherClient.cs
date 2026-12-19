@@ -336,8 +336,15 @@ namespace SotNRandomizerLauncher
         {
             frmDownload downloadForm = new frmDownload();
             downloadForm.Show();
-
-            await Task.Run(() => DownloadRandomizer(downloadForm));
+            try
+            {
+                await Task.Run(() => DownloadRandomizer(downloadForm));
+            }
+            catch
+            {
+                if (!downloadForm.IsDisposed) downloadForm.Close();
+                throw;
+            }
         }
 
         public async static Task DownloadPresets()
@@ -777,19 +784,19 @@ namespace SotNRandomizerLauncher
             Console.WriteLine(downloadUrl);
             string releaseVersion = downloadData.releaseVersion;
 
-            // Download LiveSplit
+            // Download the app
             downloadForm.UpdateDownload(5, $"Downloading {appName}...");
-            WebClient downloadClient = new WebClient();
-            downloadClient.DownloadFile(new Uri(downloadUrl), $"{appName.ToLower()}_latest.zip");
+            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string zipFilePath = Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip");
+            DownloadFile(downloadUrl, zipFilePath);
 
             // Extract the app into the corresponding folder
             downloadForm.UpdateDownload(60, $"Installing {appName}...");
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
             string targetDirectory = Path.Combine(currentAppDirectory, "apps", appName);
             Directory.CreateDirectory(targetDirectory);
-            ExtractZipWithOverwrite(Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip"), targetDirectory);
-            //ZipFile.ExtractToDirectory(Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip"), targetDirectory);
-            File.Delete(Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip"));
+            ExtractZipWithOverwrite(zipFilePath, targetDirectory);
+            //ZipFile.ExtractToDirectory(zipFilePath, targetDirectory);
+            File.Delete(zipFilePath);
 
             downloadForm.UpdateDownload(100, "Download Complete!");
             LauncherClient.SetAppConfig($"{appName}Version", releaseVersion);
@@ -805,27 +812,51 @@ namespace SotNRandomizerLauncher
             Console.WriteLine(downloadUrl);
             string releaseVersion = downloadData.releaseVersion;
 
-            // Download LiveSplit
+            // Download the app
             downloadForm.UpdateDownload(5, $"Downloading {appName}...");
-            WebClient downloadClient = new WebClient();
-            downloadClient.DownloadFile(new Uri(downloadUrl), $"{appName.ToLower()}_latest.zip");
+            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string zipFilePath = Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip");
+            DownloadFile(downloadUrl, zipFilePath);
 
             // Extract the app into the corresponding folder
             downloadForm.UpdateDownload(60, $"Installing {appName}...");
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
             string targetDirectory = Path.Combine(currentAppDirectory, "apps", appName);
             if (cleanDownload && Directory.Exists(targetDirectory))
             {
                 Directory.Delete(targetDirectory, true);
             }
             Directory.CreateDirectory(targetDirectory);
-            ExtractZipWithOverwrite(Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip"), targetDirectory);
-            //ZipFile.ExtractToDirectory(Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip"), targetDirectory);
-            File.Delete(Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip"));
+            ExtractZipWithOverwrite(zipFilePath, targetDirectory);
+            //ZipFile.ExtractToDirectory(zipFilePath, targetDirectory);
+            File.Delete(zipFilePath);
 
             downloadForm.UpdateDownload(100, "Download Complete!");
             LauncherClient.SetAppConfig($"{appName}Version", releaseVersion);
             return targetDirectory;
+        }
+
+        private static void DownloadFile(string downloadUrl, string destinationPath)
+        {
+            if (string.IsNullOrWhiteSpace(downloadUrl))
+            {
+                throw new InvalidOperationException("The latest release does not contain a valid download URL.");
+            }
+
+            using (HttpClient client = new HttpClient())
+            {
+                // Release assets can be large; avoid the default 100 second HttpClient timeout.
+                client.Timeout = TimeSpan.FromMinutes(10);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("SotNRandomizerLauncher");
+                using (HttpResponseMessage response = client.GetAsync(downloadUrl, HttpCompletionOption.ResponseHeadersRead).GetAwaiter().GetResult())
+                {
+                    response.EnsureSuccessStatusCode();
+                    using (Stream contentStream = response.Content.ReadAsStreamAsync().GetAwaiter().GetResult())
+                    using (FileStream fileStream = new FileStream(destinationPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                    {
+                        contentStream.CopyTo(fileStream);
+                    }
+                }
+            }
         }
 
         private static void BaseDownloadApp(frmDownload downloadForm, string appName, string project, string expectedFile, Func<string, bool> configOperation)

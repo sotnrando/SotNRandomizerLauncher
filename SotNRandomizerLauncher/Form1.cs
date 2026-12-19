@@ -23,9 +23,63 @@ namespace SotNRandomizerLauncher
         Process liveSplitProcess = null;
         List<string> replayFiles;
         bool isInitialized = false;
-        public frmMain()
+        private OnlineRaces matchmaking;
+        private bool homeInitialized;
+        private bool showingRaces;
+
+        public frmMain() : this(false, false) { }
+
+        public frmMain(bool online, bool demo)
         {
             InitializeComponent();
+            var matchButton = new Button
+            {
+                Text = "Matchmaking", Location = new Point(14, 109), Size = button1.Size,
+                ForeColor = button1.ForeColor, Font = button1.Font, UseVisualStyleBackColor = true
+            };
+            matchButton.Click += (s, e) => ShowMatchmaking(demo);
+            grpOptions.Controls.Add(matchButton);
+            FormClosing += (s, e) =>
+            {
+                if (matchmaking != null && !matchmaking.CanLeave()) e.Cancel = true;
+            };
+            if (online || (LauncherClient.IsInitialSetup() && LauncherClient.GetConfigValue("BizHawkPath") != null
+                && LauncherClient.GetConfigValue("CuePath") != null))
+                ShowMatchmaking(demo);
+            else InitializeHome();
+        }
+
+        private void ShowMatchmaking(bool demo)
+        {
+            if (matchmaking == null)
+            {
+                matchmaking = new OnlineRaces(demo) { Dock = DockStyle.Fill };
+                matchmaking.HomeRequested += (s, e) =>
+                {
+                    if (!matchmaking.CanLeave()) return;
+                    showingRaces = false;
+                    matchmaking.Hide();
+                    AllowDrop = true;
+                    grpOptions.Select();
+                    if (!homeInitialized)
+                    {
+                        InitializeHome();
+                        frmMain_Load(this, EventArgs.Empty);
+                        frmMain_Activated(this, EventArgs.Empty);
+                    }
+                };
+                Controls.Add(matchmaking);
+            }
+            showingRaces = true;
+            AllowDrop = false;
+            matchmaking.Show();
+            matchmaking.BringToFront();
+            matchmaking.Select();
+        }
+
+        private void InitializeHome()
+        {
+            homeInitialized = true;
             string lastSeed = LauncherClient.GetConfigValue("LastSeed");
             lblVersion.Text = launcherVersion;
             if (lastSeed != null)
@@ -414,6 +468,7 @@ namespace SotNRandomizerLauncher
 
         private void frmMain_Activated(object sender, EventArgs e)
         {
+            if (showingRaces) return;
             bool initialSetup = LauncherClient.IsInitialSetup();
             if (initialSetup)
             {
@@ -595,14 +650,29 @@ namespace SotNRandomizerLauncher
             catch (Exception ex)
             {
                 string error = (randomizerInstalled) ? "updating" : "installing";
-                MessageBox.Show($"Error {error} the Randomizer: {ex.Message}. Check your internet connection.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show($"Error {error} the Randomizer: {GetExceptionMessage(ex)}. Check your internet connection.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             return randomizerInstalled;
         }
 
+        private static string GetExceptionMessage(Exception ex)
+        {
+            StringBuilder message = new StringBuilder(ex.Message);
+            Exception inner = ex.InnerException;
+            while (inner != null)
+            {
+                if (!string.IsNullOrWhiteSpace(inner.Message) && !message.ToString().Contains(inner.Message))
+                {
+                    message.Append(" (").Append(inner.Message).Append(")");
+                }
+                inner = inner.InnerException;
+            }
+            return message.ToString();
+        }
+
         private void frmMain_Load(object sender, EventArgs e)
         {
-            if (this.isOfflineMode) return;
+            if (showingRaces || this.isOfflineMode) return;
             CheckForLauncherUpdates();
         }
 

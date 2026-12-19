@@ -6,6 +6,8 @@ Welcome! The Symphony of the Night Randomizer Launcher is a tool made to simplif
 
 ## Features
 
+- **[Matchmaking](ONLINE-RACES.md)**: Sign in to SotNAPI, queue here or from BizHawk, and race Safe or Any% with a synchronized start and automatic finish.
+
 - **Automatic Updates**: Let the launcher handle Rando Tools, LiveSplit and BizHawk for you. As soon as a new update for these tools is available, the Launcher will allow you to update them.
 - **PPF Patcher**: Just choose your seed file (PPF), press Play and you're playing the randomizer. No configuration required!
 - **Default Settings**: No need to setup the Autosplitter or the emulator. Everything comes configured. You don't even have to select the ROM!
