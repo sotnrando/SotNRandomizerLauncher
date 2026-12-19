@@ -23,7 +23,7 @@ namespace SotNRandomizerLauncher
         Process liveSplitProcess = null;
         List<string> replayFiles;
         bool isInitialized = false;
-        private OnlineRaces matchmaking;
+        private readonly OnlineRaces matchmaking;
         private bool homeInitialized;
         private bool showingRaces;
 
@@ -37,39 +37,62 @@ namespace SotNRandomizerLauncher
                 Text = "Matchmaking", Location = new Point(14, 109), Size = button1.Size,
                 ForeColor = button1.ForeColor, Font = button1.Font, UseVisualStyleBackColor = true
             };
-            matchButton.Click += (s, e) => ShowMatchmaking(demo);
+            matchButton.Click += (s, e) => ShowMatchmaking();
             grpOptions.Controls.Add(matchButton);
+            var alerts = new RaceAlerts(this);
+            matchmaking = new OnlineRaces(demo, alerts) { Visible = false };
+            matchmaking.HomeRequested += (s, e) => ShowHome();
+            Controls.Add(matchmaking);
+            var pageSize = ClientSize;
+            Controls.Add(alerts);
+            // Windows restores the previous bounds after a minimize, even if the
+            // queue changed in the meantime. Reconcile them on restore as well.
+            void LayoutAlerts(object sender, EventArgs args)
+            {
+                if (Disposing || IsDisposed || WindowState == FormWindowState.Minimized) return;
+                int height = alerts.Visible ? alerts.Height : 0;
+                int offset = height - matchmaking.Top;
+                if (offset != 0)
+                    foreach (Control control in Controls)
+                        if (control != alerts) control.Top += offset;
+                if (WindowState == FormWindowState.Normal && ClientSize.Height != pageSize.Height + height)
+                    ClientSize = new Size(pageSize.Width, pageSize.Height + height);
+            }
+            alerts.VisibleChanged += LayoutAlerts;
+            Resize += LayoutAlerts;
+            alerts.JoinRequested += async search =>
+            {
+                ShowMatchmaking();
+                await matchmaking.Join(search);
+            };
+            Shown += async (s, e) => await matchmaking.Start();
             FormClosing += (s, e) =>
             {
-                if (matchmaking != null && !matchmaking.CanLeave()) e.Cancel = true;
+                if (showingRaces && !matchmaking.CanLeave()) e.Cancel = true;
             };
             if (online || (LauncherClient.IsInitialSetup() && LauncherClient.GetConfigValue("BizHawkPath") != null
                 && LauncherClient.GetConfigValue("CuePath") != null))
-                ShowMatchmaking(demo);
+                ShowMatchmaking();
             else InitializeHome();
         }
 
-        private void ShowMatchmaking(bool demo)
+        private void ShowHome()
         {
-            if (matchmaking == null)
+            if (!matchmaking.CanLeave()) return;
+            showingRaces = false;
+            matchmaking.Hide();
+            AllowDrop = true;
+            grpOptions.Select();
+            if (!homeInitialized)
             {
-                matchmaking = new OnlineRaces(demo) { Dock = DockStyle.Fill };
-                matchmaking.HomeRequested += (s, e) =>
-                {
-                    if (!matchmaking.CanLeave()) return;
-                    showingRaces = false;
-                    matchmaking.Hide();
-                    AllowDrop = true;
-                    grpOptions.Select();
-                    if (!homeInitialized)
-                    {
-                        InitializeHome();
-                        frmMain_Load(this, EventArgs.Empty);
-                        frmMain_Activated(this, EventArgs.Empty);
-                    }
-                };
-                Controls.Add(matchmaking);
+                InitializeHome();
+                frmMain_Load(this, EventArgs.Empty);
+                frmMain_Activated(this, EventArgs.Empty);
             }
+        }
+
+        private void ShowMatchmaking()
+        {
             showingRaces = true;
             AllowDrop = false;
             matchmaking.Show();

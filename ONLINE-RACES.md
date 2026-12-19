@@ -10,6 +10,12 @@ Opening Matchmaking automatically wakes the server. Allow about a minute after i
 
 After sign-in, **Your season** shows your current and peak Elo, tier, position, points, ranked races, level and XP. **Season standings** opens a separate table with a category selector, Elo and season points sorting, your latest rating change and the season end date. Your row is highlighted. Choose **My position** to jump to it from another page. The first five scored races in each category are placements. Each ranked finish earns ten season points. Hosted results count once approved. **Refresh standings** updates the summary and top seven. Choose **Back to launcher** between races to return to the main tools without signing out.
 
+## Join a waiting player
+
+Keep the launcher open, even minimized. When a player searches on your matchmaking server, a Windows notification and a banner at the top of the launcher show the race type. Click the notification to return to the launcher. Choose a race type if several are waiting, then **Join queue** to search under the same rules. The usual rating windows still apply. If signed out, **Sign in to race** selects the rules for you. Sign in or create a racer, then choose **Join queue**.
+
+The launcher checks every eight seconds while idle. It checks the configured server on startup and restores a saved sign-in if available. Counts are anonymous. The banner also works if Windows silences notifications. If you host your own server, update it to support `GET /new/racing/queue`. Earlier servers still support ordinary matchmaking.
+
 ## Ranked First Dracula
 
 Select **First Dracula** in the rules dropdown on both launchers and choose **Find rival**. This automatically clears the local debug checkbox. Start a fresh game as Richter, then defeat both forms of the opening boss. The game records the win and the launcher submits your time. This uses the original US image, a separate queue and independent Elo. Safe and Any% still end at final Dracula. If the server needs updating, sign in again after the host deploys it.

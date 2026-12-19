@@ -32,6 +32,9 @@ namespace SotNRandomizerLauncher
         private readonly Button stop = new Button { Text = "Cancel", Enabled = false };
         private readonly Label status = new Label { BackColor = Color.White, Padding = new Padding(10), UseMnemonic = false };
         private RaceApi api;
+        private RaceApi guest;
+        private readonly RaceAlerts alerts;
+        private bool joining;
         private RaceSession session;
         private CancellationTokenSource cancel;
         private bool signingIn;
@@ -39,13 +42,11 @@ namespace SotNRandomizerLauncher
         private bool refreshing;
         private readonly bool demo;
         private CancellationTokenSource warmup;
-        private bool opened;
         public event EventHandler HomeRequested;
 
-        public OnlineRaces() : this(false) { }
-
-        public OnlineRaces(bool demo)
+        public OnlineRaces(bool demo, RaceAlerts alerts)
         {
+            this.alerts = alerts;
             this.demo = demo;
             if (demo)
             {
@@ -102,24 +103,14 @@ namespace SotNRandomizerLauncher
             server.TextChanged += (s, e) =>
             {
                 warmup?.Cancel();
+                // Never poll a partially typed or unconfirmed address.
+                alerts.Watch(null);
+                guest?.Dispose();
+                guest = null;
                 remember.Checked = false;
                 key.Clear();
                 UpdateControls();
                 status.Text = "Sign in with a racer ID issued by this server.";
-            };
-            Load += async (s, e) =>
-            {
-                if (opened || demo) return;
-                opened = true;
-                var origin = RaceAccount.HostedOrigin(server.Text);
-                if (origin == null) return;
-                var saved = RaceAccount.Restore(origin);
-                if (saved != null)
-                {
-                    remember.Checked = true;
-                    await SignIn(false, saved);
-                }
-                else await WakeServer(origin);
             };
             home.Click += (s, e) => { show.Checked = false; HomeRequested?.Invoke(this, e); };
             refresh.Click += async (s, e) => await LoadStandings();
@@ -130,6 +121,7 @@ namespace SotNRandomizerLauncher
             };
             rules.SelectedIndexChanged += async (s, e) =>
             {
+                if (joining) return;
                 if (Format.FirstBoss) debug.Checked = false;
                 UpdateControls();
                 await LoadStandings();
@@ -151,8 +143,55 @@ namespace SotNRandomizerLauncher
                 stop.Enabled = false;
                 cancel.Cancel();
             };
-            Disposed += (s, e) => { warmup?.Cancel(); api?.Dispose(); };
+            Disposed += (s, e) => { warmup?.Cancel(); guest?.Dispose(); api?.Dispose(); };
             UpdateControls();
+        }
+
+        public async Task Start()
+        {
+            guest = new RaceApi(server.Text);
+            var origin = RaceAccount.HostedOrigin(server.Text);
+            var saved = origin == null ? null : RaceAccount.Restore(origin);
+            if (saved != null)
+            {
+                remember.Checked = true;
+                await SignIn(false, saved);
+                return;
+            }
+            alerts.Watch(guest);
+            if (origin != null && Visible) await WakeServer(origin);
+        }
+
+        public async Task Join(RaceSearch search)
+        {
+            if (session != null || joining || signingIn || refreshing) return;
+            joining = true;
+            rules.SelectedItem = search.Format;
+            debug.Checked = search.Debug;
+            if (api == null)
+            {
+                joining = false;
+                warmup?.Cancel();
+                UpdateControls();
+                status.Text = search.Title + " selected. Sign in or create a racer, then choose Join queue or Find rival.";
+                key.Focus();
+                return;
+            }
+
+            UpdateControls();
+            status.Text = "Checking for a rival...";
+            bool waiting = false;
+            try
+            {
+                var queues = await api.Waiting(CancellationToken.None);
+                waiting = (!search.Debug || api.Local) && (!search.Format.FirstBoss || api.HasFirstDracula)
+                    && RaceSearch.Parse(queues).Any(search.SameRules);
+                if (!waiting) status.Text = "That search has ended. Choose Find rival to start a new search.";
+            }
+            catch (Exception ex) { status.Text = "Could not check the queue. " + ex.Message; }
+            finally { joining = false; }
+            if (waiting) await Run(false);
+            else await LoadStandings();
         }
 
         private async Task WakeServer(string origin)
@@ -178,7 +217,7 @@ namespace SotNRandomizerLauncher
 
         public bool CanLeave()
         {
-            if (!signingIn && session == null) return true;
+            if (!signingIn && !joining && session == null) return true;
             status.Text = "Wait for sign-in or use the race cancellation button before leaving.";
             return false;
         }
@@ -257,8 +296,10 @@ namespace SotNRandomizerLauncher
 
         private void UpdateControls()
         {
-            bool idle = session == null && !signingIn && !refreshing;
-            home.Enabled = session == null && !signingIn;
+            bool idle = session == null && !signingIn && !joining && !refreshing;
+            home.Enabled = session == null && !signingIn && !joining;
+            alerts.Enabled = idle;
+            alerts.Watch(home.Enabled ? api ?? guest : null);
             refresh.Enabled = idle && api != null;
             standings.Enabled = idle && api?.HasStandings == true;
             if (api == null)
@@ -291,8 +332,10 @@ namespace SotNRandomizerLauncher
                     status.Text = "Cannot remove the saved ID. Check permissions on the launcher folder in LocalAppData.";
                     return;
                 }
+                alerts.Watch(null);
                 api.Dispose();
                 api = null;
+                if (guest == null) guest = new RaceApi(server.Text.Trim());
                 key.Clear();
                 name.Clear();
                 remember.Checked = show.Checked = false;
@@ -314,6 +357,7 @@ namespace SotNRandomizerLauncher
             {
                 api = new RaceApi(server.Text.Trim());
                 var user = await api.SignIn(value, register);
+                if (IsDisposed) return;
                 name.Text = (string)user["visual_name"];
                 key.Text = (string)user["racer_id"];
                 if (!api.Local) debug.Checked = false;
@@ -333,7 +377,7 @@ namespace SotNRandomizerLauncher
             finally
             {
                 signingIn = false;
-                UpdateControls();
+                if (!IsDisposed) UpdateControls();
             }
         }
 

@@ -92,6 +92,14 @@ namespace SotNRandomizerLauncher
             return (JObject)await Send(method, "new/racing/" + path, body, token);
         }
 
+        public async Task<JArray> Waiting(CancellationToken token)
+        {
+            var result = UserId == null
+                ? await Send(HttpMethod.Get, "new/racing/queue", null, token)
+                : await Race(HttpMethod.Get, "queue", null, token);
+            return (JArray)result["queues"];
+        }
+
         public async Task<JArray> LegacyLeaders(RaceFormat format)
         {
             return (JArray)await Send(HttpMethod.Get, "new/racing/leaderboard?limit=7&category=" + format.Category,
