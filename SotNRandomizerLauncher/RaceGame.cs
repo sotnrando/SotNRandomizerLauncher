@@ -30,13 +30,13 @@ namespace SotNRandomizerLauncher
         public bool Has(string name) => File.Exists(Path.Combine(root, name));
         public void Gate(string message) => File.WriteAllText(Path.Combine(root, "gate"), message);
 
-        public void Validate(bool randomize)
+        public void Validate()
         {
             if (string.IsNullOrEmpty(emulator) || !File.Exists(Path.Combine(emulator, "EmuHawk.exe"))
                 || !File.Exists(track) || !File.Exists(audio) || !File.Exists(cue) || !File.Exists(script))
                 throw new InvalidOperationException("Complete launcher setup with BizHawk and both game tracks first.");
-            if (randomize && (string.IsNullOrEmpty(generator) || !File.Exists(GeneratorPath)))
-                throw new InvalidOperationException("Open Randomizer in the main launcher to install it before racing Safe.");
+            if (string.IsNullOrEmpty(generator) || !File.Exists(GeneratorPath))
+                throw new InvalidOperationException("Open Randomizer in the main launcher to install it before racing.");
             var files = File.ReadLines(cue).Select(l => l.Trim())
                 .Where(l => l.StartsWith("FILE ", StringComparison.OrdinalIgnoreCase));
             var expected = new[] { track, audio }.Select(f => $"FILE \"{Path.GetFileName(f)}\" BINARY");
@@ -55,7 +55,15 @@ namespace SotNRandomizerLauncher
                 return BitConverter.ToString(sha.ComputeHash(input)).Replace("-", "").ToLowerInvariant();
         }
 
-        public bool ShowLua { get; set; }
+        private int notice;
+        public void Notify(string message)
+        {
+            // Publish complete messages in order, even when several racers tie.
+            if (process == null || Exited) return;
+            var temp = Path.Combine(root, "notice.tmp");
+            File.WriteAllText(temp, message);
+            File.Move(temp, Path.Combine(root, "notice-" + (++notice)));
+        }
 
         // The console owns the script. Closing it would stop timing the race.
         // Only look inside the EmuHawk process we just started.
@@ -97,43 +105,47 @@ namespace SotNRandomizerLauncher
             }
         }
 
-        public void Launch(string mode, string seed, CancellationToken cancel)
+        public void Launch(RaceFormat format, string seed, CancellationToken cancel)
         {
             Directory.CreateDirectory(root);
-            var rom = cue;
-            if (mode != "lobby")
+            Validate();
+            if (Hash(track) != Vanilla) throw new InvalidDataException("Select the clean US Track 1 in Configure.");
+            var preset = format.Safe ? "safe" : "vanilla";
+            if (!Regex.IsMatch(seed, @"\A[0-9a-f]{16}\z")) throw new InvalidDataException("Invalid match seed.");
+            var output = Path.Combine(root, Path.GetFileName(track));
+            File.Copy(audio, Path.Combine(root, Path.GetFileName(audio)));
+            var rom = Path.Combine(root, Path.GetFileName(cue));
+            File.Copy(cue, rom);
+            cancel.ThrowIfCancellationRequested();
+            using (var gen = Process.Start(new ProcessStartInfo(GeneratorPath,
+                $"-p {preset} -s {seed} -i \"{track}\" -o \"{output}\"")
             {
-                if (Hash(track) != Vanilla) throw new InvalidDataException("Select the clean US Track 1 in Configure.");
-                Digest = Vanilla;
-                if (seed != null)
+                UseShellExecute = false, CreateNoWindow = true,
+                WorkingDirectory = Path.GetDirectoryName(GeneratorPath)
+            }))
+            {
+                var elapsed = Stopwatch.StartNew();
+                while (!gen.WaitForExit(200))
                 {
-                    if (!Regex.IsMatch(seed, @"\A[0-9a-f]{16}\z")) throw new InvalidDataException("Invalid match seed.");
-                    var output = Path.Combine(root, Path.GetFileName(track));
-                    File.Copy(audio, Path.Combine(root, Path.GetFileName(audio)));
-                    rom = Path.Combine(root, Path.GetFileName(cue));
-                    File.Copy(cue, rom);
+                    if (!cancel.IsCancellationRequested && elapsed.Elapsed < TimeSpan.FromMinutes(5)) continue;
+                    gen.Kill();
+                    gen.WaitForExit();
                     cancel.ThrowIfCancellationRequested();
-                    using (var gen = Process.Start(new ProcessStartInfo(GeneratorPath,
-                        $"-p safe -s {seed} -i \"{track}\" -o \"{output}\"")
-                    {
-                        UseShellExecute = false, CreateNoWindow = true,
-                        WorkingDirectory = Path.GetDirectoryName(GeneratorPath)
-                    }))
-                    {
-                        var elapsed = Stopwatch.StartNew();
-                        while (!gen.WaitForExit(200))
-                        {
-                            if (!cancel.IsCancellationRequested && elapsed.Elapsed < TimeSpan.FromMinutes(5)) continue;
-                            gen.Kill();
-                            gen.WaitForExit();
-                            cancel.ThrowIfCancellationRequested();
-                            throw new TimeoutException("Seed generation timed out.");
-                        }
-                        if (gen.ExitCode != 0 || !File.Exists(output) || new FileInfo(output).Length != new FileInfo(track).Length)
-                            throw new InvalidDataException("Safe generation failed. Check the randomizer installation.");
-                    }
-                    Digest = Hash(output);
-                    if (Digest == Vanilla) throw new InvalidDataException("The randomizer returned an unchanged image.");
+                    throw new TimeoutException("Seed generation timed out.");
+                }
+                if (gen.ExitCode != 0 || !File.Exists(output) || new FileInfo(output).Length != new FileInfo(track).Length)
+                    throw new InvalidDataException($"{preset} generation failed. Check the randomizer installation.");
+            }
+            Digest = Hash(output);
+            if (Digest == Vanilla) throw new InvalidDataException("The randomizer returned an unchanged image.");
+            if (!format.Safe)
+            {
+                // Verify the randomizer's patchClearGame before racing with a fresh memory card.
+                using (var image = File.OpenRead(output))
+                {
+                    image.Position = 0x4397122;
+                    if (image.ReadByte() != 0x22)
+                        throw new InvalidDataException("Update the randomizer for Vanilla with cutscene skips.");
                 }
             }
 
@@ -142,6 +154,7 @@ namespace SotNRandomizerLauncher
                 if (config[name] != null) config[name]["AutoLoad"] = false;
             config["StartPaused"] = config["SingleInstanceMode"] = config["AutoLoadLastSaveSlot"] = false;
             config["RunInBackground"] = true;
+            config["DisplayMessages"] = config["StackOSDMessages"] = true;
             var console = config["CommonToolSettings"]?["BizHawk.Client.EmuHawk.LuaConsole"];
             if (console != null) console["TopMost"] = false;
             config["SpeedPercent"] = 100;
@@ -159,10 +172,10 @@ namespace SotNRandomizerLauncher
                 WorkingDirectory = emulator, UseShellExecute = false
             };
             start.EnvironmentVariables["SOTN_RACE_DIR"] = root;
-            start.EnvironmentVariables["SOTN_RACE_MODE"] = mode;
+            start.EnvironmentVariables["SOTN_RACE_MODE"] = format.FirstBoss ? "prologue" : "bizhawk";
             cancel.ThrowIfCancellationRequested();
             process = Process.Start(start);
-            if (!ShowLua) HideLuaConsole(cancel);
+            HideLuaConsole(cancel);
         }
 
         public void Dispose()

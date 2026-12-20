@@ -16,20 +16,6 @@ end
 
 assert(emu.getsystemid() == "PSX", "Expected PSX")
 signal("connected")
-if mode == "lobby" then
-    while not read("stop") do
-        gui.text(6, 6, "Online race   |   J + K to find a rival")
-        local keys = input.get()
-        if keys.J and keys.K then
-            signal("queue")
-            client.exit()
-            return
-        end
-        emu.frameadvance()
-    end
-    return
-end
-
 -- Start and final boss checks adapted from the bundled PSX-Autosplitter.lua
 -- by TalicZealot. Read the core's main RAM, independent of Hex Editor selection.
 local byte = mainmemory.read_u8
@@ -51,7 +37,7 @@ while true do
     if read("stop") then client.unpause() return end
     if status == "GO" then break end
     client.pause()
-    gui.text(6, 6, status or "Waiting for rival...")
+    gui.text(6, 6, status or "Waiting for racers...")
     emu.yield()
 end
 client.unpause()
@@ -65,11 +51,23 @@ end
 local function prologueTime()
     return mainmemory.read_s32_le(0x03CA28)
 end
--- The ranked First Dracula ladder and local practice use the same detector.
+-- Keep listening after our own goal so we see the rest of the field finish.
+local nextNotice, nextCheck = 1, 0
+local function notices()
+    local frame = emu.framecount()
+    if frame < nextCheck then return end
+    local message = read("notice-" .. nextNotice)
+    if message then
+        gui.addmessage(message)
+        nextNotice = nextNotice + 1
+    end
+    nextCheck = frame + (message and 150 or 15)
+end
 local armed = mode == "prologue" and inPrologue() and prologueTime() == 0
 local previous
 while true do
     if emu.framecount() % 30 == 0 and read("stop") then return end
+    notices()
     local playing = byte(0x03C734) == 2
     local room = mode == "bizhawk" and playing and byte(0x0730B0) + byte(0x0973F1) == 31
         and byte(0x0730B4) + byte(0x0973F5) == 30
@@ -79,6 +77,10 @@ while true do
     if killed or prologueCleared then
         signal("finish")
         gui.addmessage("Goal detected! Check the launcher for results.")
+        while not read("stop") do
+            notices()
+            for i = 1, 15 do emu.frameadvance() end
+        end
         return
     end
     previous = hp

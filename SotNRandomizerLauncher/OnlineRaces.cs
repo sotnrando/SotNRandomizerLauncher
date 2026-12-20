@@ -19,17 +19,13 @@ namespace SotNRandomizerLauncher
         private readonly CheckBox show = new CheckBox { Text = "Show private ID" };
         private readonly CheckBox remember = new CheckBox { Text = "Stay signed in on this PC", Visible = false };
         private readonly ComboBox rules = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-        private readonly CheckBox debug = new CheckBox { Text = "Debug · First Dracula (unranked)" };
-        private readonly CheckBox showLua = new CheckBox { Text = "Show Lua console" };
         private readonly Button standings = new Button { Text = "Season standings" };
         private readonly Button home = new Button { Text = "Back to launcher" };
         private readonly Button refresh = new Button { Text = "Refresh standings" };
         private readonly Label profile = new Label { UseMnemonic = false };
         private readonly Label leaders = new Label { UseMnemonic = false };
         private readonly Label goal = new Label();
-        private readonly Button find = new Button { Text = "Find rival" };
-        private readonly Button lobby = new Button { Text = "Queue in BizHawk" };
-        private readonly Button stop = new Button { Text = "Cancel", Enabled = false };
+        private readonly Button find = new Button { Text = "Find race" };
         private readonly Label status = new Label { BackColor = Color.White, Padding = new Padding(10), UseMnemonic = false };
         private RaceApi api;
         private RaceApi guest;
@@ -44,6 +40,21 @@ namespace SotNRandomizerLauncher
         private CancellationTokenSource warmup;
         public event EventHandler HomeRequested;
 
+        private readonly Button account = new Button { Text = "Racer ID" };
+        private readonly Button check = new Button { Text = "Check active race" };
+        private readonly Button last = new Button { Text = "Last results" };
+        private readonly Button abandon = new Button();
+        private readonly Label identity = new Label { UseMnemonic = false, AutoEllipsis = true };
+        private readonly Label recovery = new Label { UseMnemonic = false, Padding = new Padding(9), BackColor = Color.White };
+        private readonly RaceLobby lobby = new RaceLobby();
+        private readonly Label privateId = new Label { Text = "Private racer ID" };
+        private readonly Control[] credentials;
+        private JObject active;
+        private int lastRace;
+        private bool accountOpen;
+        private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 1000 };
+        private DateTime deadline;
+
         public OnlineRaces(bool demo, RaceAlerts alerts)
         {
             this.alerts = alerts;
@@ -52,7 +63,6 @@ namespace SotNRandomizerLauncher
             {
                 server.Text = "http://127.0.0.1:8011";
                 server.ReadOnly = true;
-                debug.Checked = true;
             }
             else server.Text = RaceAccount.DefaultServer() ?? server.Text;
             Font = new Font("Segoe UI", 14, GraphicsUnit.Pixel);
@@ -60,32 +70,36 @@ namespace SotNRandomizerLauncher
             BackColor = Color.FromArgb(240, 243, 249);
             ForeColor = Color.FromArgb(27, 39, 63);
             Size = new Size(739, 497);
-            Place(new Label { Text = demo ? "Matchmaking   /   Local test" : "Matchmaking",
+            Place(new Label { Text = demo ? "Ranked races   /   Local test" : "Ranked races",
                 Font = new Font("Segoe UI", 22, FontStyle.Bold, GraphicsUnit.Pixel) }, 18, 13, 455, 36);
             Place(home, 509, 13, 210, 34);
-            Place(new Label { Text = "Server address" }, 20, 57, 172);
+            var address = new Label { Text = "Server address" };
+            var newName = new Label { Text = "New racer name" };
+            credentials = new Control[] { address, server, newName, name, create, privateId, show, key };
+            Place(address, 20, 57, 172);
             Place(remember, 245, 53, 225);
             Place(server, 20, 80, 450);
-            Place(new Label { Text = "New racer name" }, 20, 115, 300);
+            Place(newName, 20, 115, 300);
             Place(name, 20, 138, 300);
             Place(create, 330, 135, 140, 32);
-            Place(new Label { Text = "Private racer ID" }, 20, 177, 160);
+            Place(privateId, 20, 177, 160);
             Place(show, 184, 173, 146);
             Place(key, 20, 200, 300);
             Place(login, 330, 197, 140, 32);
-            Place(goal, 20, 242, 460);
+            Place(identity, 20, 60, 245);
+            Place(account, 264, 55, 98, 32);
+            Place(goal, 20, 109, 450, 45);
             rules.Items.AddRange(RaceFormat.All);
-            rules.SelectedIndex = 0;
-            Place(rules, 20, 267, 186);
-            Place(debug, 218, 266, 263);
-            Place(find, 20, 308, 130, 38);
+            rules.SelectedIndex = demo ? 2 : 0;
+            Place(rules, 20, 161, 231);
+            Place(find, 262, 155, 208, 40);
             find.BackColor = Color.FromArgb(38, 73, 137);
             find.ForeColor = Color.White;
             find.FlatStyle = FlatStyle.Flat;
-            Place(lobby, 159, 308, 180, 38);
-            Place(stop, 348, 308, 122, 38);
-            Place(showLua, 20, 350, 178);
-            Place(new Label { Text = "Leave hidden for normal play." }, 202, 354, 270);
+            Place(recovery, 20, 210, 450, 100);
+            Place(check, 20, 325, 156, 36);
+            Place(last, 182, 325, 140, 36);
+            Place(abandon, 328, 325, 142, 36);
             Place(status, 20, 381, 450, 97);
             Place(new Label { Text = "Your season", Font = new Font(Font, FontStyle.Bold) }, 495, 62, 224);
             profile.BackColor = Color.White;
@@ -98,6 +112,23 @@ namespace SotNRandomizerLauncher
             standings.FlatStyle = FlatStyle.Flat;
             Place(standings, 495, 399, 224, 38);
             Place(refresh, 495, 443, 224, 35);
+            Controls.Add(lobby);
+            lobby.Hide();
+            lobby.Ready += value => session?.SetReady(value);
+            lobby.Chat += async text => { if (session != null) await session.Send(text); };
+            account.Click += (s, e) => { accountOpen = !accountOpen; show.Checked = false; UpdateControls(); };
+            check.Click += async (s, e) => await CheckRace();
+            last.Click += async (s, e) => await Run(lastRace);
+            abandon.Click += async (s, e) => await Abandon();
+            timer.Tick += async (s, e) =>
+            {
+                RecoveryText();
+                if (DateTime.UtcNow >= deadline && !joining && !signingIn && !refreshing && session == null)
+                {
+                    timer.Stop();
+                    await CheckRace();
+                }
+            };
             status.Text = "Create a racer or sign in with a private ID. Save that ID to sign in again. Only use HTTP for test accounts on a trusted network.";
             show.CheckedChanged += (s, e) => key.UseSystemPasswordChar = !show.Checked;
             server.TextChanged += (s, e) =>
@@ -122,28 +153,25 @@ namespace SotNRandomizerLauncher
             rules.SelectedIndexChanged += async (s, e) =>
             {
                 if (joining) return;
-                if (Format.FirstBoss) debug.Checked = false;
                 UpdateControls();
                 await LoadStandings();
             };
-            debug.CheckedChanged += (s, e) => UpdateGoal();
             create.Click += async (s, e) => await SignIn(true, null);
             login.Click += async (s, e) => await SignIn(false, null);
-            find.Click += async (s, e) => await Run(false);
-            lobby.Click += async (s, e) => await Run(true);
-            stop.Click += (s, e) =>
+            find.Click += async (s, e) => await Run();
+            lobby.Stop.Click += (s, e) =>
             {
                 var current = session;
-                if (current.Started && !current.Submitted)
+                if (current != null && current.Started && !current.Submitted)
                 {
                     if (MessageBox.Show(this, "Forfeit this race?", "Matchmaking", MessageBoxButtons.YesNo) != DialogResult.Yes
                         || session != current || current.Submitted) return;
                     confirmedForfeit = true;
                 }
-                stop.Enabled = false;
+                lobby.Stop.Enabled = false;
                 cancel.Cancel();
             };
-            Disposed += (s, e) => { warmup?.Cancel(); guest?.Dispose(); api?.Dispose(); };
+            Disposed += (s, e) => { timer.Dispose(); warmup?.Cancel(); guest?.Dispose(); api?.Dispose(); };
             UpdateControls();
         }
 
@@ -164,33 +192,32 @@ namespace SotNRandomizerLauncher
 
         public async Task Join(RaceSearch search)
         {
-            if (session != null || joining || signingIn || refreshing) return;
+            if (active != null || session != null || joining || signingIn || refreshing) return;
             joining = true;
             rules.SelectedItem = search.Format;
-            debug.Checked = search.Debug;
             if (api == null)
             {
                 joining = false;
                 warmup?.Cancel();
                 UpdateControls();
-                status.Text = search.Title + " selected. Sign in or create a racer, then choose Join queue or Find rival.";
+                status.Text = search.Title + " selected. Sign in or create a racer, then choose Join queue or Find race.";
                 key.Focus();
                 return;
             }
 
             UpdateControls();
-            status.Text = "Checking for a rival...";
+            status.Text = "Checking for racers...";
             bool waiting = false;
             try
             {
                 var queues = await api.Waiting(CancellationToken.None);
-                waiting = (!search.Debug || api.Local) && (!search.Format.FirstBoss || api.HasFirstDracula)
+                waiting = (!search.Format.FirstBoss || api.HasFirstDracula)
                     && RaceSearch.Parse(queues).Any(search.SameRules);
-                if (!waiting) status.Text = "That search has ended. Choose Find rival to start a new search.";
+                if (!waiting) status.Text = "That search has ended. Choose Find race to start a new search.";
             }
             catch (Exception ex) { status.Text = "Could not check the queue. " + ex.Message; }
             finally { joining = false; }
-            if (waiting) await Run(false);
+            if (waiting) await Run();
             else await LoadStandings();
         }
 
@@ -223,13 +250,6 @@ namespace SotNRandomizerLauncher
         }
 
         private RaceFormat Format => (RaceFormat)rules.SelectedItem;
-
-        private void UpdateGoal()
-        {
-            goal.Text = debug.Checked ? "Local debug  ·  Defeat both forms of Dracula as Richter"
-                : Format.FirstBoss ? "Ranked 1v1  ·  Defeat both forms of Dracula as Richter"
-                : "Ranked 1v1  ·  Defeat final Dracula";
-        }
 
         private async Task LoadStandings()
         {
@@ -299,7 +319,7 @@ namespace SotNRandomizerLauncher
             bool idle = session == null && !signingIn && !joining && !refreshing;
             home.Enabled = session == null && !signingIn && !joining;
             alerts.Enabled = idle;
-            alerts.Watch(home.Enabled ? api ?? guest : null);
+            alerts.Watch(home.Enabled && active == null ? api ?? guest : null);
             refresh.Enabled = idle && api != null;
             standings.Enabled = idle && api?.HasStandings == true;
             if (api == null)
@@ -308,18 +328,107 @@ namespace SotNRandomizerLauncher
                 leaders.Text = "Select a category after signing in.";
             }
             create.Enabled = server.Enabled = name.Enabled = idle && api == null;
-            remember.Visible = !demo && RaceAccount.HostedOrigin(server.Text) != null;
+            bool signed = api?.UserId != null;
+            bool dashboard = signed && !accountOpen;
+            foreach (var control in credentials) control.Visible = !signed;
+            identity.Visible = account.Visible = signed;
+            identity.Text = name.Text;
+            account.Enabled = idle;
+            account.Text = accountOpen ? "Done" : "Racer ID";
+            if (accountOpen) privateId.Visible = key.Visible = show.Visible = true;
+            remember.Visible = !signed && !demo && RaceAccount.HostedOrigin(server.Text) != null;
             remember.Enabled = create.Enabled;
             key.ReadOnly = !create.Enabled;
             login.Enabled = idle;
-            login.Text = api == null ? "Sign in" : "Sign out";
-            rules.Enabled = idle && api != null;
-            find.Enabled = lobby.Enabled = rules.Enabled && (!Format.FirstBoss || api.HasFirstDracula);
-            debug.Enabled = idle && api?.Local == true && !Format.FirstBoss;
-            showLua.Enabled = idle;
-            UpdateGoal();
-            stop.Enabled = session != null;
-            stop.Text = "Cancel";
+            login.Text = signed ? "Sign out" : "Sign in";
+            if (signed) login.SetBounds(368, 55, 102, 32);
+            else login.SetBounds(330, 197, 140, 32);
+            rules.Visible = goal.Visible = find.Visible = recovery.Visible = check.Visible = dashboard;
+            rules.Enabled = idle && active == null;
+            check.Enabled = last.Enabled = abandon.Enabled = idle;
+            last.Visible = dashboard && lastRace > 0 && active == null;
+            bool final = active != null && RaceSession.Final(active, api.UserId);
+            bool running = (string)active?["status"] == "STARTED";
+            bool automatic = (string)(active?["options"] as JObject)?["automation"] == "bizhawk";
+            abandon.Visible = dashboard && active != null && !final;
+            abandon.Text = running ? "Forfeit" : (bool?)active?["roster_locked"] == true ? "Cancel race" : "Leave lobby";
+            find.Text = active == null ? "Find race" : final ? "View results" : running ? "Reconnect" : "Rejoin lobby";
+            find.Enabled = idle && signed && (active == null ? !Format.FirstBoss || api.HasFirstDracula : automatic);
+            goal.Text = Format.FirstBoss ? "First Dracula   ·   Defeat both forms as Richter\r\nVanilla with dialogue and cutscene skips"
+                : Format.Safe ? "Safe   ·   Defeat final Dracula\r\nEveryone plays the same randomized seed."
+                : "Any%   ·   Defeat final Dracula\r\nVanilla with dialogue and cutscene skips";
+            RecoveryText();
+        }
+
+        private void RecoveryText()
+        {
+            if (active == null)
+            {
+                recovery.Text = "Find a race to open a shared lobby. Chat and wait for more racers, then choose Ready to launch together.\r\n\r\nDisconnected? Check active race to rejoin or forfeit.";
+                return;
+            }
+            string title = $"Race #{active["race_id"]}   ·   {active["preset_code"]}\r\n";
+            if ((string)(active["options"] as JObject)?["automation"] != "bizhawk")
+                recovery.Text = title + "Continue this race on the server’s /play page.";
+            else if (RaceSession.Final(active, api.UserId))
+                recovery.Text = title + ((bool)active["pending_review"] ? "Results awaiting organizer approval." : "Result submitted. Follow the race in View results.");
+            else if ((string)active["status"] == "WAITING")
+                recovery.Text = title + "Rejoin to continue. Leaving after everyone is ready cancels the race for everyone.";
+            else
+            {
+                int left = Math.Max(0, (int)(deadline - DateTime.UtcNow).TotalSeconds);
+                recovery.Text = title + (left > 0 ? $"Reconnect within {left / 60}:{left % 60:00} or forfeit. The clock keeps running.\r\n"
+                    + "A new game starts from the beginning on the same seed." : "Reconnect time expired. Check active race for the result.");
+            }
+        }
+
+        private async Task CheckRace()
+        {
+            joining = true;
+            UpdateControls();
+            try
+            {
+                var recoveryState = await api.Race(HttpMethod.Get, "recovery", null, CancellationToken.None);
+                lastRace = (int?)recoveryState["last_race_id"] ?? 0;
+                var race = recoveryState["active"] as JObject;
+                active = race;
+                timer.Stop();
+                if (race == null) return;
+                var format = RaceFormat.All.FirstOrDefault(f => f.Category == (string)race["category"] && f.Preset == (string)race["preset_code"]);
+                if (format != null) rules.SelectedItem = format;
+                var me = race["results"].Single(p => (string)p["user"]["user_id"] == api.UserId);
+                if ((string)race["status"] == "STARTED" && !RaceSession.Final(race, api.UserId))
+                {
+                    deadline = DateTime.UtcNow + ((DateTime)me["last_seen"] - (DateTime)race["server_time"]) + TimeSpan.FromSeconds((int)recoveryState["grace_seconds"]);
+                    if (deadline > DateTime.UtcNow) timer.Start();
+                }
+            }
+            catch (Exception ex) { status.Text = "Could not check active race. " + ex.Message; }
+            finally { joining = false; UpdateControls(); }
+        }
+
+        private async Task Abandon()
+        {
+            if (MessageBox.Show(this, $"{abandon.Text} for race #{active["race_id"]}?", "Ranked race",
+                MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+            joining = true;
+            UpdateControls();
+            try
+            {
+                if ((string)active["status"] == "STARTED")
+                {
+                    await RaceSession.Forfeit(api, active);
+                    status.Text = "Forfeit recorded.";
+                }
+                else
+                {
+                    await api.Race(HttpMethod.Delete, "?race_id=" + active["race_id"], null, CancellationToken.None);
+                    status.Text = "Left lobby.";
+                }
+            }
+            catch (Exception ex) { status.Text = ex.Message; }
+            await CheckRace();
+            await LoadStandings();
         }
 
         private async Task SignIn(bool register, string saved)
@@ -339,7 +448,10 @@ namespace SotNRandomizerLauncher
                 key.Clear();
                 name.Clear();
                 remember.Checked = show.Checked = false;
-                debug.Checked = demo && !Format.FirstBoss;
+                accountOpen = false;
+                active = null;
+                lastRace = 0;
+                timer.Stop();
                 status.Text = "Signed out.";
                 UpdateControls();
                 return;
@@ -360,12 +472,13 @@ namespace SotNRandomizerLauncher
                 if (IsDisposed) return;
                 name.Text = (string)user["visual_name"];
                 key.Text = (string)user["racer_id"];
-                if (!api.Local) debug.Checked = false;
+                accountOpen = false;
                 status.Text = "Signed in as " + name.Text + (api.Local ? " · Local test server" : " · Hosted server")
-                    + "\r\n" + (register ? "Save your private racer ID now. " : "")
-                    + "Find a rival here or press J + K in the BizHawk lobby.";
+                    + "\r\n" + (register ? "Open Racer ID to save your private login. " : "")
+                    + "Choose a category and Find race.";
                 if (!api.Local && !SaveAccount(remember.Checked ? key.Text : null))
                     status.Text += "\r\nCould not save preferences. Keep your private ID.";
+                await CheckRace();
                 await LoadStandings();
             }
             catch (Exception ex)
@@ -389,42 +502,45 @@ namespace SotNRandomizerLauncher
             catch (System.Security.Cryptography.CryptographicException) { return false; }
         }
 
-        private async Task Run(bool inGame)
+        private async Task Run(int resultsId = 0)
         {
+            if (session != null || api == null) return;
             confirmedForfeit = false;
             show.Checked = false;
+            timer.Stop();
             cancel = new CancellationTokenSource();
-            session = new RaceSession(api, message =>
-            {
-                status.Text = message;
-                stop.Text = session.Submitted ? "Close results" : session.Started ? "Forfeit" : "Cancel";
-            }, cancel.Token, debug.Checked, Format, showLua.Checked);
+            lobby.Reset();
+            lobby.Show();
+            lobby.BringToFront();
+            joining = true;
             UpdateControls();
             try
             {
-                status.Text = await session.Run(inGame);
+                var race = resultsId == 0 ? active : await api.Race(HttpMethod.Get, "race/" + resultsId, null, cancel.Token);
+                var format = race == null ? Format : RaceFormat.All.Single(f => f.Category == (string)race["category"]);
+                session = new RaceSession(api, lobby, cancel.Token, format);
+                await session.Run(race);
             }
             catch (Exception ex)
             {
-                bool cancelled = cancel.IsCancellationRequested;
-                bool forfeit = cancelled && confirmedForfeit && !session.Submitted;
-                stop.Enabled = false;
-                status.Text = cancelled ? "Leaving..." : ex.Message;
-                try
+                if (!cancel.IsCancellationRequested) status.Text = ex.Message;
+                else if (session != null)
                 {
-                    await session.Leave(forfeit);
-                    if (cancelled) status.Text = forfeit ? "Forfeited." : session.Submitted ? "Result recorded." : "Cancelled.";
-                }
-                catch (Exception error)
-                {
-                    status.Text = "Check the race at /play. " + error.Message;
+                    try
+                    {
+                        await session.Leave(confirmedForfeit);
+                        status.Text = session.Submitted ? "Results closed." : confirmedForfeit ? "Forfeit recorded." : "Search or lobby cancelled.";
+                    }
+                    catch (Exception error) { status.Text = "Check active race. " + error.Message; }
                 }
             }
             finally
             {
                 cancel.Dispose();
                 session = null;
-                UpdateControls();
+                lobby.Hide();
+                active = null;
+                await CheckRace();
                 await LoadStandings();
             }
         }

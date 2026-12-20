@@ -64,8 +64,8 @@ namespace SotNRandomizerLauncher
             }
             if (!(season is JObject) || season["local"]?.Type != JTokenType.Boolean)
                 throw new InvalidOperationException("This address did not return a matchmaking season.");
-            if ((int?)season["launcher_protocol"] != 1)
-                throw new InvalidOperationException("Update the matchmaking server to support automatic races.");
+            if ((int?)season["launcher_protocol"] != 2)
+                throw new InvalidOperationException("Update the matchmaking server and launcher for multiplayer lobbies.");
             Local = (bool)season["local"];
             HasStandings = (bool?)season["season_standings"] == true;
             HasFirstDracula = season["presets"]?.Any(p => (string)p["category"] == "PROLOGUE"

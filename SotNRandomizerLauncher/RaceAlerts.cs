@@ -12,19 +12,17 @@ namespace SotNRandomizerLauncher
     internal sealed class RaceSearch
     {
         public readonly RaceFormat Format;
-        public readonly bool Debug;
         public readonly int Count;
-        public string Title => Debug ? "Debug · First Dracula · " + Format.Title : Format.Title;
+        public string Title => Format.Title;
         public override string ToString() => Title + "  (" + Count + ")";
 
-        private RaceSearch(RaceFormat format, bool debug, int count)
+        private RaceSearch(RaceFormat format, int count)
         {
             Format = format;
-            Debug = debug;
             Count = count;
         }
 
-        public bool SameRules(RaceSearch other) => other?.Format == Format && other.Debug == Debug;
+        public bool SameRules(RaceSearch other) => other?.Format == Format;
 
         public static IEnumerable<RaceSearch> Parse(JArray queues)
         {
@@ -35,8 +33,8 @@ namespace SotNRandomizerLauncher
                 string mode = (string)row["mode"];
                 int count = (int?)row["waiting"] ?? 0;
                 if (format == null || count <= 0) continue;
-                if (mode == "bizhawk" || (mode == "prologue" && !format.FirstBoss))
-                    yield return new RaceSearch(format, mode == "prologue", count);
+                if (mode == "bizhawk")
+                    yield return new RaceSearch(format, count);
             }
         }
     }
@@ -152,7 +150,7 @@ namespace SotNRandomizerLauncher
             }
             int total = queues.Sum(q => q.Count);
             heading.Text = total == 1 ? "A player is looking for a race" : total + " players are looking for a race";
-            detail.Text = (queues[0].Debug ? "" : "Ranked 1v1   ·   ") + queues[0].Title;
+            detail.Text = "Ranked   ·   " + queues[0].Title;
             detail.Visible = queues.Length == 1;
             choices.Visible = queues.Length > 1;
             if (changed)

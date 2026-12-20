@@ -1,6 +1,6 @@
 -- Run with Lua 5.4 from the launcher repository root. The production script
 -- runs unchanged against a frame stream and an in-memory marker directory.
-local function simulate(mode, frames, gate, key)
+local function simulate(mode, frames, gate)
     local signals, index, paused = {}, 1, false
     local env = setmetatable({
         os = { getenv = function(k) return k == "SOTN_RACE_MODE" and mode or "test" end },
@@ -11,10 +11,10 @@ local function simulate(mode, frames, gate, key)
                 return { close = function() end }
             end
             local value = gate[name]
+            if name == "stop" and signals.finish and index == #frames then value = "stop" end
             if value then return {read = function() return value end, close = function() end} end
         end },
-        gui = {text = function() end, addmessage = function() end},
-        input = {get = function() return key end},
+        gui = {text = function() end, addmessage = function(msg) signals.last = msg end},
         client = {
             pause = function() paused = true end,
             unpause = function() paused = false end,
@@ -70,6 +70,7 @@ table.insert(boss, live)
 table.insert(boss, dead)
 result, index = simulate("bizhawk", boss, {})
 assert(index == #boss and result.finish == 1)
-result = simulate("lobby", {}, {}, {J=true,K=true})
-assert(result.queue == 1 and result.exit and not result.ready)
+for i = 1, 165 do table.insert(boss, dead) end
+result = simulate("bizhawk", boss, {["notice-1"]="Red finished #1", ["notice-2"]="Blue finished #2"})
+assert(result.finish == 1 and result.last == "Blue finished #2")
 print("Online race Lua checks passed")

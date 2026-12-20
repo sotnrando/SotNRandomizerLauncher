@@ -214,6 +214,7 @@
     </Content>
     <Compile Include="RaceGame.cs" />
     <Compile Include="RaceSession.cs" />
+    <Compile Include="RaceLobby.cs" />
     <Content Include="baseFiles\OnlineRace.lua">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
