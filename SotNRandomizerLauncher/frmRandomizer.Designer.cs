@@ -103,10 +103,8 @@
             this.cbFourBeasts = new System.Windows.Forms.CheckBox();
             this.cbForbiddenShortcut = new System.Windows.Forms.CheckBox();
             this.cbMaxMuramasa = new System.Windows.Forms.CheckBox();
-            this.cbSwordBrawn = new System.Windows.Forms.CheckBox();
             this.cbEntranceTrap = new System.Windows.Forms.CheckBox();
             this.cbEnhancedCross = new System.Windows.Forms.CheckBox();
-            this.cbEnhancedDark = new System.Windows.Forms.CheckBox();
             this.cbListOfNames = new System.Windows.Forms.CheckBox();
             this.cbWarlockMode = new System.Windows.Forms.CheckBox();
             this.cbOptionOverride = new System.Windows.Forms.CheckBox();
@@ -154,6 +152,7 @@
             this.lblCastleType = new System.Windows.Forms.Label();
             this.lblBatchSeeds = new System.Windows.Forms.Label();
             this.btnChaosMode = new System.Windows.Forms.Button();
+            this.cbEnhancedWeapons = new System.Windows.Forms.CheckBox();
             this.grpRandomizations.SuspendLayout();
             this.tabOptions.SuspendLayout();
             this.Randomizations.SuspendLayout();
@@ -1129,19 +1128,6 @@
             this.toolTip.SetToolTip(this.cbMaxMuramasa, "\"Maximizes the attack on the Muramasa.");
             this.cbMaxMuramasa.UseVisualStyleBackColor = true;
             // 
-            // cbSwordBrawn
-            // 
-            this.cbSwordBrawn.AutoSize = true;
-            this.cbSwordBrawn.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.cbSwordBrawn.Location = new System.Drawing.Point(373, 53);
-            this.cbSwordBrawn.Name = "cbSwordBrawn";
-            this.cbSwordBrawn.Size = new System.Drawing.Size(124, 19);
-            this.cbSwordBrawn.TabIndex = 32;
-            this.cbSwordBrawn.Text = "Sword of Brawn";
-            this.toolTip.SetToolTip(this.cbSwordBrawn, "Allows the Dawn Warriors summoned by Sword of Dawn\r\nto have their strength scaled" +
-        " with Alucard\'s STR stat.");
-            this.cbSwordBrawn.UseVisualStyleBackColor = true;
-            // 
             // cbEntranceTrap
             // 
             this.cbEntranceTrap.AutoSize = true;
@@ -1166,19 +1152,6 @@
             this.toolTip.SetToolTip(this.cbEnhancedCross, "Reduces the cost of the Cross subweapon for Alucard\r\nto 50 hearts and lets it ret" +
         "urn health.");
             this.cbEnhancedCross.UseVisualStyleBackColor = true;
-            // 
-            // cbEnhancedDark
-            // 
-            this.cbEnhancedDark.AutoSize = true;
-            this.cbEnhancedDark.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.cbEnhancedDark.Location = new System.Drawing.Point(373, 78);
-            this.cbEnhancedDark.Name = "cbEnhancedDark";
-            this.cbEnhancedDark.Size = new System.Drawing.Size(179, 19);
-            this.cbEnhancedDark.TabIndex = 35;
-            this.cbEnhancedDark.Text = "Enhanced Dark Shield Spell";
-            this.toolTip.SetToolTip(this.cbEnhancedDark, "Reduces the enemy invincibility frames granted by the\r\nShield Rod spell with the " +
-        "Dark Shield from 80 to 10.");
-            this.cbEnhancedDark.UseVisualStyleBackColor = true;
             // 
             // cbListOfNames
             // 
@@ -1652,10 +1625,9 @@
             this.tableLayoutPanel8.Controls.Add(this.cbEnhancedCross, 1, 3);
             this.tableLayoutPanel8.Controls.Add(this.cbMaxMuramasa, 1, 2);
             this.tableLayoutPanel8.Controls.Add(this.cbInstantDeath, 1, 1);
-            this.tableLayoutPanel8.Controls.Add(this.cbEnhancedDark, 2, 3);
-            this.tableLayoutPanel8.Controls.Add(this.cbSwordBrawn, 2, 2);
             this.tableLayoutPanel8.Controls.Add(this.cbFourBeasts, 2, 1);
-            this.tableLayoutPanel8.Controls.Add(this.cbRainbowMantle, 1, 4);
+            this.tableLayoutPanel8.Controls.Add(this.cbRainbowMantle, 2, 2);
+            this.tableLayoutPanel8.Controls.Add(this.cbEnhancedWeapons, 2, 3);
             this.tableLayoutPanel8.Location = new System.Drawing.Point(14, 10);
             this.tableLayoutPanel8.Name = "tableLayoutPanel8";
             this.tableLayoutPanel8.RowCount = 6;
@@ -1672,7 +1644,7 @@
             // 
             this.cbRainbowMantle.AutoSize = true;
             this.cbRainbowMantle.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold);
-            this.cbRainbowMantle.Location = new System.Drawing.Point(188, 103);
+            this.cbRainbowMantle.Location = new System.Drawing.Point(373, 53);
             this.cbRainbowMantle.Name = "cbRainbowMantle";
             this.cbRainbowMantle.Size = new System.Drawing.Size(127, 19);
             this.cbRainbowMantle.TabIndex = 37;
@@ -1887,6 +1859,19 @@
             this.btnChaosMode.Visible = false;
             this.btnChaosMode.Click += new System.EventHandler(this.btnChaosMode_Click);
             // 
+            // cbEnhancedWeapons
+            // 
+            this.cbEnhancedWeapons.AutoSize = true;
+            this.cbEnhancedWeapons.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold);
+            this.cbEnhancedWeapons.Location = new System.Drawing.Point(373, 78);
+            this.cbEnhancedWeapons.Name = "cbEnhancedWeapons";
+            this.cbEnhancedWeapons.Size = new System.Drawing.Size(147, 19);
+            this.cbEnhancedWeapons.TabIndex = 38;
+            this.cbEnhancedWeapons.Text = "Enhanced Weapons";
+            this.toolTip.SetToolTip(this.cbEnhancedWeapons, "Enhances Jewel Sword, Badelaire, Sword of Dawn, Yasutsuna, and Dark Shield Spell." +
+        "");
+            this.cbEnhancedWeapons.UseVisualStyleBackColor = true;
+            // 
             // frmRandomizer
             // 
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
@@ -2070,10 +2055,8 @@
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel6;
         private System.Windows.Forms.TableLayoutPanel tableLayoutPanel8;
         private System.Windows.Forms.CheckBox cbListOfNames;
-        private System.Windows.Forms.CheckBox cbEnhancedDark;
         private System.Windows.Forms.CheckBox cbEnhancedCross;
         private System.Windows.Forms.CheckBox cbEntranceTrap;
-        private System.Windows.Forms.CheckBox cbSwordBrawn;
         private System.Windows.Forms.CheckBox cbMaxMuramasa;
         private System.Windows.Forms.CheckBox cbForbiddenShortcut;
         private System.Windows.Forms.CheckBox cbFourBeasts;
@@ -2083,5 +2066,6 @@
         private System.Windows.Forms.CheckBox cbOptionOverride;
         private System.Windows.Forms.CheckBox cbNimbleLiteMode;
         private System.Windows.Forms.CheckBox cbRainbowMantle;
+        private System.Windows.Forms.CheckBox cbEnhancedWeapons;
     }
 }

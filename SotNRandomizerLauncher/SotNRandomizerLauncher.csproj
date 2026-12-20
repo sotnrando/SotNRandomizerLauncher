@@ -320,6 +320,9 @@
     <None Include="baseFiles\PSX-Autosplitter.lua">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>
+    <None Include="baseFiles\saturn-maria.ppf">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Include="baseFiles\settings.cfg">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

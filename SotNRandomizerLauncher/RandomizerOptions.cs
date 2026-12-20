@@ -94,8 +94,7 @@ namespace SotNRandomizerLauncher
         public bool ForbiddenShortcut { get; set; }
         public bool EnhancedCross { get; set; }
         public bool MaximumMuramasa { get; set; }
-        public bool EnhancedDarkShield { get; set; }
-        public bool SwordOfBrawn { get; set; }
+        public bool EnhancedWeapons { get; set; }
         public bool AListOfNames { get; set; }
         public bool RainbowMantle { get; set; }
         public int StartingStatsAmount { get; set; }
@@ -177,10 +176,9 @@ namespace SotNRandomizerLauncher
             AppendFlag(arguments, this.ChaosDrops, "--cornucopia", true);
             AppendFlag(arguments, this.FourBeasts, "--fourBeast", true);
             AppendFlag(arguments, this.MaximumMuramasa, "--maxMasa", true);
-            AppendFlag(arguments, this.SwordOfBrawn, "--brawnySword", true);
             AppendFlag(arguments, this.EntranceTrap, "--trapDoor", true);
             AppendFlag(arguments, this.EnhancedCross, "--betterCross", true);
-            AppendFlag(arguments, this.EnhancedDarkShield, "--darkEIF", true);
+            AppendFlag(arguments, this.EnhancedWeapons, "--enhancedWeapons", true);
             AppendFlag(arguments, this.AListOfNames, "--nameList", true);
             AppendFlag(arguments, this.RainbowMantle, "--rainbowMantle", true);
 

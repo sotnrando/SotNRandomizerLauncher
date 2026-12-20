@@ -332,6 +332,14 @@ namespace SotNRandomizerLauncher
             DeleteAppConfig("RandoToolsVersion");
         }
 
+        public async static Task DownloadPresetGenerator()
+        {
+            frmDownload downloadForm = new frmDownload();
+            downloadForm.Show();
+
+            await Task.Run(() => DownloadPresetGenerator(downloadForm));
+        }
+
         public async static Task DownloadRandomizer()
         {
             frmDownload downloadForm = new frmDownload();
@@ -371,18 +379,21 @@ namespace SotNRandomizerLauncher
             }            
         }
 
-        public static void SetBizHawkLastRom()
+        public static void SetBizHawkLastRom(bool playRandomizer = true)
         {
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-            string cuePath = GetConfigValue("CuePath");
-            string randomPath = Path.Combine(currentAppDirectory, "files", "randomized", Path.GetFileName(cuePath));
-            randomPath = randomPath.Replace(@"\", @"\\");
+            string gamePath = GetConfigValue("CuePath");
+            if (playRandomizer)
+            {
+                string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
+                gamePath = Path.Combine(currentAppDirectory, "files", "randomized", Path.GetFileName(gamePath));
+            }
+            gamePath = gamePath.Replace(@"\", @"\\");
 
             string bizHawkDirectory = GetConfigValue("BizHawkPath");
             string configPath = Path.Combine(bizHawkDirectory, "config.ini");
             string json = File.ReadAllText(configPath);
             JObject jsonObj = JObject.Parse(json);
-            jsonObj["RecentRoms"]["recentlist"] = new JArray { randomPath };
+            jsonObj["RecentRoms"]["recentlist"] = new JArray { gamePath };
             jsonObj["AutoLoad"] = true;
             File.WriteAllText(configPath, jsonObj.ToString(Formatting.Indented));
         }
@@ -761,6 +772,13 @@ namespace SotNRandomizerLauncher
             LauncherClient.SetAppConfig($"RandomizerPath", targetDirectory);
         }
 
+        private static void DownloadPresetGenerator(object obj)
+        {
+            frmDownload downloadForm = (frmDownload)obj;
+            string targetDirectory = BaseUpdateApp(downloadForm, "PresetGenerator", "ndsmith201/SOTNPresetGenerator", "SOTN.Preset.Generator-win32-x64");
+            LauncherClient.SetAppConfig($"PresetGeneratorPath", targetDirectory);
+        }
+
         private static void DownloadPresets(object obj)
         {
             frmDownload downloadForm = (frmDownload)obj;
@@ -845,6 +863,7 @@ namespace SotNRandomizerLauncher
             // Bizhawk: TASEmulators/BizHawk
             // LiveSplit: LiveSplit/LiveSplit
             // RandoTools: TalicZealot/SotnRandoTools
+            // PresetGenerator: ndsmith201/SOTNPresetGenerator
             string apiUrl = $"{GetAPIUrl()}/latest/{project}";
             string downloadUrl = "";
             string releaseVersion = "";

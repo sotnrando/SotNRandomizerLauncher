@@ -18,7 +18,7 @@ namespace SotNRandomizerLauncher
     {
         string ppfFile;
         string seedUrl;
-        string launcherVersion = "v0.6.2";
+        string launcherVersion = "v0.6.4";
         bool isOfflineMode = false;
         Process liveSplitProcess = null;
         List<string> replayFiles;
@@ -207,6 +207,11 @@ namespace SotNRandomizerLauncher
 
         void SetPPF(string ppfFile)
         {
+            _ = SetPPFAsync(ppfFile);
+        }
+
+        async Task SetPPFAsync(string ppfFile)
+        {
             if (LauncherClient.GetConfigValue("AreaRandoEnabled") == "Yes")
             {
                 DialogResult result = MessageBox.Show("The Area Randomizer is enabled. This will open the AR tool after patching the game. Proceed?", "Area Randomizer Enabled", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
@@ -215,15 +220,10 @@ namespace SotNRandomizerLauncher
             string ppfFileName = Path.GetFileName(ppfFile).Split('.')[0];
             this.ppfFile = ppfFile;
             lblSelectedSeed.Text = $"Seed Selected: {ppfFileName}";
-            RandomizeGame();            
+            await RandomizeGame();            
         }
 
-        private void btnRandomize_Click(object sender, EventArgs e)
-        {
-            RandomizeGame();
-        }
-
-        async void RandomizeGame()
+        async Task RandomizeGame(bool updateLastSeed = true)
         {
             try
             {
@@ -232,7 +232,7 @@ namespace SotNRandomizerLauncher
                 lblStatus.Text = "Randomizing Game...";
                 await LauncherClient.AsyncRandomizeGame(ppfFile, this);
                 string ppfFileName = Path.GetFileName(ppfFile).Split('.')[0];
-                LauncherClient.SetAppConfig("LastSeed", ppfFileName);                
+                if(updateLastSeed) LauncherClient.SetAppConfig("LastSeed", ppfFileName);
                 btnPlay.Enabled = true;
                 btnPlay.BackColor = Color.PaleGreen;
                 if (LauncherClient.GetConfigValue("AreaRandoEnabled") == "Yes") {
@@ -346,7 +346,7 @@ namespace SotNRandomizerLauncher
             liveSplitProcess = Process.Start(liveSplitPath); // Start the LiveSplit process
         }
 
-        private async void btnPlay_Click(object sender, EventArgs e)
+        private void PlayRandomizer()
         {
             if (ppfFile != null && Path.GetFileNameWithoutExtension(ppfFile).Length > 3 && LauncherClient.GetConfigValue("MapTrackerEnabled") != "Yes")
             {
@@ -360,8 +360,33 @@ namespace SotNRandomizerLauncher
             bool importedUser = LauncherClient.GetConfigValue("ImportedUser") != null;
             if (!importedUser)
             {
-                LauncherClient.SetBizHawkLastRom();
+                LauncherClient.SetBizHawkLastRom(true);
             }
+        }
+
+        private void PlayVanilla()
+        {            
+            bool importedUser = LauncherClient.GetConfigValue("ImportedUser") != null;
+            if (!importedUser)
+            {
+                LauncherClient.SetBizHawkLastRom(false);
+            }
+        }
+
+        private async Task PlayMaria()
+        {
+            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
+            string mariaPpfPath = Path.Combine(currentAppDirectory, "baseFiles", "saturn-maria.ppf");
+            await SetPPFAsync(mariaPpfPath);
+            LauncherClient.SetBizHawkLastRom(true);
+        }
+
+        private async void btnPlay_Click(object sender, EventArgs e)
+        {
+            if (rbRandomizerMode.Checked) PlayRandomizer();
+            if (rbVanillaMode.Checked) PlayVanilla();
+            if (rbMariaMode.Checked) await PlayMaria();
+
             btnPlay.Enabled = false;
             LaunchBizhawk();         
             await LaunchLiveSplitWithWait();
@@ -600,6 +625,36 @@ namespace SotNRandomizerLauncher
             return randomizerInstalled;
         }
 
+        async Task<bool> CheckForPresetGeneratorUpdates()
+        {
+            bool presetGeneratorInstalled = LauncherClient.GetConfigValue("PresetGeneratorVersion") != null;
+            if (this.isOfflineMode) return presetGeneratorInstalled;
+            try
+            {
+                bool updateRequired = false;
+                if (!presetGeneratorInstalled)
+                {
+                    DialogResult result = MessageBox.Show("Before we need to install the Preset Generator. Do you wish to download it?", "Download Preset Generator", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (result == DialogResult.No) return false;
+                    updateRequired = true;
+                }
+                else if (LauncherClient.GetLatestVersion("ndsmith201/SOTNPresetGenerator") != LauncherClient.GetConfigValue("PresetGeneratorVersion"))
+                {
+                    DialogResult result = MessageBox.Show("There is an update available for the Randomizer. Download it?", "Update Randomizer", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                    if (result == DialogResult.No) return true;
+                    updateRequired = true;
+                }
+                if (updateRequired) await LauncherClient.DownloadPresetGenerator();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                string error = (presetGeneratorInstalled) ? "updating" : "installing";
+                MessageBox.Show($"Error {error} the Preset Generator: {ex.Message}. Check your internet connection.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            return presetGeneratorInstalled;
+        }
+
         private void frmMain_Load(object sender, EventArgs e)
         {
             if (this.isOfflineMode) return;
@@ -678,6 +733,62 @@ namespace SotNRandomizerLauncher
         {            
             frmSkinSelection frmSkinSelection = new frmSkinSelection();
             frmSkinSelection.Show();
+        }
+
+        private void button1_Click_3(object sender, EventArgs e)
+        {
+            Process.Start("https://github.com/MottZilla/SotN_Integrated_Rando");
+        }
+
+        private async void btnPresetGenerator_Click(object sender, EventArgs e)
+        {
+            bool presetGeneratorInstalled = await CheckForPresetGeneratorUpdates();
+            if (!presetGeneratorInstalled)
+            {
+                if (this.isOfflineMode)
+                {
+                    MessageBox.Show("The Preset Generator is not installed and you're in Offline Mode. Please, restart the Launcher and download the Preset Generator when you have connection and try again.", "Preset Generator not Installed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                return;
+            }
+            string presetGeneratorPath = Path.Combine(LauncherClient.GetConfigValue("PresetGeneratorPath"), "SOTNPresetGenerator.exe");
+            if (File.Exists(presetGeneratorPath))
+            {
+                Process.Start(presetGeneratorPath);
+            }
+            else
+            {
+                MessageBox.Show("The Preset Generator executable was not found. Please, check your installation.", "Preset Generator Not Found", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void rbVanillaMode_CheckedChanged(object sender, EventArgs e)
+        {
+            btnPlay.Enabled = true;
+            lblPlayLastSeed.Visible = false;
+            grpSeed.Enabled = false;
+        }
+
+        private void rbRandomizerMode_CheckedChanged(object sender, EventArgs e)
+        {            
+            grpSeed.Enabled = true;
+            string lastSeed = LauncherClient.GetConfigValue("LastSeed");
+            if(lastSeed != null)
+            {
+                lblPlayLastSeed.Visible = true;
+                btnPlay.Enabled = true;
+            }
+            else
+            {
+                btnPlay.Enabled = false;
+            }
+        }
+
+        private void rbMariaMode_CheckedChanged(object sender, EventArgs e)
+        {
+            btnPlay.Enabled = true;
+            lblPlayLastSeed.Visible = false;
+            grpSeed.Enabled = false;
         }
     }
 }

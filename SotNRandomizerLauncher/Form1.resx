@@ -120,6 +120,18 @@
   <metadata name="toolTip.TrayLocation" type="System.Drawing.Point, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a">
     <value>17, 17</value>
   </metadata>
+  <data name="button1.ToolTip" xml:space="preserve">
+    <value>The Integrated Randomizer is a built-in version of the Randomizer
+that allows you to play without needing to patch the game
+every time, perfect for playing on Steam Deck or original console!
+Tool made by Mottzilla.</value>
+  </data>
+  <data name="rbMapRandoMode.ToolTip" xml:space="preserve">
+    <value>What if the castle was a creature of  chaos and you got lost every time?
+The Map Randomizer shuffles the rooms in the game. Try to find your way
+around the castle in a fun and chaotic game mode!
+Mod made by SestrenExsis!</value>
+  </data>
   <assembly alias="System.Drawing" name="System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a" />
   <data name="$this.Icon" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
     <value>

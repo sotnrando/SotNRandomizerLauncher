@@ -39,6 +39,7 @@
             this.btnConfigure = new System.Windows.Forms.Button();
             this.grpOptions = new System.Windows.Forms.GroupBox();
             this.button1 = new System.Windows.Forms.Button();
+            this.btnPresetGenerator = new System.Windows.Forms.Button();
             this.btnPlaceholder = new System.Windows.Forms.Button();
             this.grpTools = new System.Windows.Forms.GroupBox();
             this.pbBizhawk = new System.Windows.Forms.PictureBox();
@@ -61,11 +62,17 @@
             this.lblOfflineMode = new System.Windows.Forms.Label();
             this.label1 = new System.Windows.Forms.Label();
             this.btnReloadSkin = new System.Windows.Forms.Button();
+            this.rbMariaMode = new System.Windows.Forms.RadioButton();
+            this.rbRandomizerMode = new System.Windows.Forms.RadioButton();
+            this.rbVanillaMode = new System.Windows.Forms.RadioButton();
+            this.rbMapRandoMode = new System.Windows.Forms.RadioButton();
             this.btnRandomizer = new System.Windows.Forms.Button();
             this.lblVersion = new System.Windows.Forms.Label();
             this.lblCore = new System.Windows.Forms.Label();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
             this.button2 = new System.Windows.Forms.Button();
+            this.groupBox2 = new System.Windows.Forms.GroupBox();
+            this.tableLayoutPanel1 = new System.Windows.Forms.TableLayoutPanel();
             this.grpNews.SuspendLayout();
             this.grpOptions.SuspendLayout();
             this.grpTools.SuspendLayout();
@@ -74,6 +81,8 @@
             ((System.ComponentModel.ISupportInitialize)(this.pbRandoTools)).BeginInit();
             this.grpSeed.SuspendLayout();
             this.groupBox1.SuspendLayout();
+            this.groupBox2.SuspendLayout();
+            this.tableLayoutPanel1.SuspendLayout();
             this.SuspendLayout();
             // 
             // grpNews
@@ -159,6 +168,7 @@
             // 
             this.grpOptions.BackColor = System.Drawing.Color.Transparent;
             this.grpOptions.Controls.Add(this.button1);
+            this.grpOptions.Controls.Add(this.btnPresetGenerator);
             this.grpOptions.Controls.Add(this.btnPlaceholder);
             this.grpOptions.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
             this.grpOptions.ForeColor = System.Drawing.SystemColors.ControlLightLight;
@@ -176,10 +186,25 @@
             this.button1.Location = new System.Drawing.Point(14, 65);
             this.button1.Name = "button1";
             this.button1.Size = new System.Drawing.Size(164, 29);
-            this.button1.TabIndex = 12;
-            this.button1.Text = "Profile and Leaderboards";
+            this.button1.TabIndex = 14;
+            this.button1.Text = "Integrated Randomizer";
+            this.toolTip.SetToolTip(this.button1, resources.GetString("button1.ToolTip"));
             this.button1.UseVisualStyleBackColor = true;
-            this.button1.Click += new System.EventHandler(this.button1_Click_2);
+            this.button1.Click += new System.EventHandler(this.button1_Click_3);
+            // 
+            // btnPresetGenerator
+            // 
+            this.btnPresetGenerator.Font = new System.Drawing.Font("Segoe UI", 8.25F);
+            this.btnPresetGenerator.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
+            this.btnPresetGenerator.Location = new System.Drawing.Point(14, 109);
+            this.btnPresetGenerator.Name = "btnPresetGenerator";
+            this.btnPresetGenerator.Size = new System.Drawing.Size(164, 29);
+            this.btnPresetGenerator.TabIndex = 13;
+            this.btnPresetGenerator.Text = "Preset Generator";
+            this.toolTip.SetToolTip(this.btnPresetGenerator, "Access the awesome Preset Generator tool made by the_swarm!\r\nTake the Randomizer " +
+        "to the next level by making your own presets!");
+            this.btnPresetGenerator.UseVisualStyleBackColor = true;
+            this.btnPresetGenerator.Click += new System.EventHandler(this.btnPresetGenerator_Click);
             // 
             // btnPlaceholder
             // 
@@ -326,7 +351,7 @@
             this.btnPlay.Enabled = false;
             this.btnPlay.Font = new System.Drawing.Font("Segoe UI", 36F, System.Drawing.FontStyle.Bold);
             this.btnPlay.ForeColor = System.Drawing.SystemColors.ActiveCaptionText;
-            this.btnPlay.Location = new System.Drawing.Point(538, 371);
+            this.btnPlay.Location = new System.Drawing.Point(538, 333);
             this.btnPlay.Name = "btnPlay";
             this.btnPlay.Size = new System.Drawing.Size(189, 95);
             this.btnPlay.TabIndex = 7;
@@ -343,9 +368,9 @@
             this.grpSeed.Controls.Add(this.btnPpfFile);
             this.grpSeed.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
             this.grpSeed.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.grpSeed.Location = new System.Drawing.Point(15, 365);
+            this.grpSeed.Location = new System.Drawing.Point(15, 440);
             this.grpSeed.Name = "grpSeed";
-            this.grpSeed.Size = new System.Drawing.Size(517, 101);
+            this.grpSeed.Size = new System.Drawing.Size(712, 101);
             this.grpSeed.TabIndex = 1;
             this.grpSeed.TabStop = false;
             this.grpSeed.Text = "Select Seed";
@@ -363,7 +388,7 @@
             // 
             this.pgbRandomizing.Location = new System.Drawing.Point(246, 46);
             this.pgbRandomizing.Name = "pgbRandomizing";
-            this.pgbRandomizing.Size = new System.Drawing.Size(250, 23);
+            this.pgbRandomizing.Size = new System.Drawing.Size(455, 23);
             this.pgbRandomizing.TabIndex = 2;
             // 
             // lblSelectedSeed
@@ -402,7 +427,7 @@
             this.lblPlayLastSeed.BackColor = System.Drawing.Color.Transparent;
             this.lblPlayLastSeed.Font = new System.Drawing.Font("Segoe UI", 8.25F);
             this.lblPlayLastSeed.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.lblPlayLastSeed.Location = new System.Drawing.Point(538, 465);
+            this.lblPlayLastSeed.Location = new System.Drawing.Point(535, 303);
             this.lblPlayLastSeed.Name = "lblPlayLastSeed";
             this.lblPlayLastSeed.Size = new System.Drawing.Size(247, 37);
             this.lblPlayLastSeed.TabIndex = 3;
@@ -459,6 +484,83 @@
             this.btnReloadSkin.UseVisualStyleBackColor = true;
             this.btnReloadSkin.Click += new System.EventHandler(this.btnReloadSkin_Click);
             // 
+            // rbMariaMode
+            // 
+            this.rbMariaMode.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.rbMariaMode.AutoSize = true;
+            this.rbMariaMode.BackColor = System.Drawing.Color.Transparent;
+            this.rbMariaMode.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.rbMariaMode.ForeColor = System.Drawing.SystemColors.ControlLightLight;
+            this.rbMariaMode.Location = new System.Drawing.Point(207, 3);
+            this.rbMariaMode.Name = "rbMariaMode";
+            this.rbMariaMode.Size = new System.Drawing.Size(96, 30);
+            this.rbMariaMode.TabIndex = 14;
+            this.rbMariaMode.Text = "Saturn Maria";
+            this.toolTip.SetToolTip(this.rbMariaMode, "Play the vanilla game as Maria in her Sega Saturn exclusive form, now in PSX!\r\nIn" +
+        "put \"MARIA\" as your save file name to play as her!\r\nMod made by the_swarm and Mo" +
+        "ttzilla");
+            this.rbMariaMode.UseVisualStyleBackColor = false;
+            this.rbMariaMode.CheckedChanged += new System.EventHandler(this.rbMariaMode_CheckedChanged);
+            // 
+            // rbRandomizerMode
+            // 
+            this.rbRandomizerMode.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.rbRandomizerMode.AutoSize = true;
+            this.rbRandomizerMode.BackColor = System.Drawing.Color.Transparent;
+            this.rbRandomizerMode.Checked = true;
+            this.rbRandomizerMode.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.rbRandomizerMode.ForeColor = System.Drawing.SystemColors.ControlLightLight;
+            this.rbRandomizerMode.Location = new System.Drawing.Point(3, 3);
+            this.rbRandomizerMode.Name = "rbRandomizerMode";
+            this.rbRandomizerMode.Size = new System.Drawing.Size(96, 30);
+            this.rbRandomizerMode.TabIndex = 15;
+            this.rbRandomizerMode.TabStop = true;
+            this.rbRandomizerMode.Text = "Randomizer";
+            this.toolTip.SetToolTip(this.rbRandomizerMode, "Play a Randomizer seed of your choice and explore a new castle every time!");
+            this.rbRandomizerMode.UseVisualStyleBackColor = false;
+            this.rbRandomizerMode.CheckedChanged += new System.EventHandler(this.rbRandomizerMode_CheckedChanged);
+            // 
+            // rbVanillaMode
+            // 
+            this.rbVanillaMode.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.rbVanillaMode.AutoSize = true;
+            this.rbVanillaMode.BackColor = System.Drawing.Color.Transparent;
+            this.rbVanillaMode.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.rbVanillaMode.ForeColor = System.Drawing.SystemColors.ControlLightLight;
+            this.rbVanillaMode.Location = new System.Drawing.Point(105, 3);
+            this.rbVanillaMode.Name = "rbVanillaMode";
+            this.rbVanillaMode.Size = new System.Drawing.Size(96, 30);
+            this.rbVanillaMode.TabIndex = 16;
+            this.rbVanillaMode.Text = "Vanilla";
+            this.toolTip.SetToolTip(this.rbVanillaMode, "Play the Vanilla game as it was made in 1997!\r\nPerfect to speedrun the game or en" +
+        "joy the original experience!");
+            this.rbVanillaMode.UseVisualStyleBackColor = false;
+            this.rbVanillaMode.CheckedChanged += new System.EventHandler(this.rbVanillaMode_CheckedChanged);
+            // 
+            // rbMapRandoMode
+            // 
+            this.rbMapRandoMode.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
+            | System.Windows.Forms.AnchorStyles.Left) 
+            | System.Windows.Forms.AnchorStyles.Right)));
+            this.rbMapRandoMode.AutoSize = true;
+            this.rbMapRandoMode.BackColor = System.Drawing.Color.Transparent;
+            this.rbMapRandoMode.Enabled = false;
+            this.rbMapRandoMode.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
+            this.rbMapRandoMode.ForeColor = System.Drawing.SystemColors.ControlLightLight;
+            this.rbMapRandoMode.Location = new System.Drawing.Point(309, 3);
+            this.rbMapRandoMode.Name = "rbMapRandoMode";
+            this.rbMapRandoMode.Size = new System.Drawing.Size(98, 30);
+            this.rbMapRandoMode.TabIndex = 17;
+            this.rbMapRandoMode.Text = "Map Rando";
+            this.toolTip.SetToolTip(this.rbMapRandoMode, resources.GetString("rbMapRandoMode.ToolTip"));
+            this.rbMapRandoMode.UseVisualStyleBackColor = false;
+            // 
             // btnRandomizer
             // 
             this.btnRandomizer.Font = new System.Drawing.Font("Segoe UI", 8.25F);
@@ -476,7 +578,7 @@
             this.lblVersion.BackColor = System.Drawing.Color.Transparent;
             this.lblVersion.Font = new System.Drawing.Font("Segoe UI", 6.75F);
             this.lblVersion.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.lblVersion.Location = new System.Drawing.Point(1, 482);
+            this.lblVersion.Location = new System.Drawing.Point(1, 553);
             this.lblVersion.Name = "lblVersion";
             this.lblVersion.Size = new System.Drawing.Size(28, 12);
             this.lblVersion.TabIndex = 10;
@@ -488,7 +590,7 @@
             this.lblCore.BackColor = System.Drawing.Color.Transparent;
             this.lblCore.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
             this.lblCore.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.lblCore.Location = new System.Drawing.Point(611, 355);
+            this.lblCore.Location = new System.Drawing.Point(611, 430);
             this.lblCore.Name = "lblCore";
             this.lblCore.Size = new System.Drawing.Size(116, 14);
             this.lblCore.TabIndex = 11;
@@ -522,19 +624,50 @@
             this.button2.UseVisualStyleBackColor = true;
             this.button2.Click += new System.EventHandler(this.button2_Click);
             // 
+            // groupBox2
+            // 
+            this.groupBox2.BackColor = System.Drawing.Color.Transparent;
+            this.groupBox2.Controls.Add(this.tableLayoutPanel1);
+            this.groupBox2.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Bold);
+            this.groupBox2.ForeColor = System.Drawing.SystemColors.ControlLightLight;
+            this.groupBox2.Location = new System.Drawing.Point(15, 365);
+            this.groupBox2.Name = "groupBox2";
+            this.groupBox2.Size = new System.Drawing.Size(444, 63);
+            this.groupBox2.TabIndex = 18;
+            this.groupBox2.TabStop = false;
+            this.groupBox2.Text = "Game Mode";
+            // 
+            // tableLayoutPanel1
+            // 
+            this.tableLayoutPanel1.ColumnCount = 4;
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25.00062F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25.00063F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 25.00063F));
+            this.tableLayoutPanel1.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 24.99813F));
+            this.tableLayoutPanel1.Controls.Add(this.rbMapRandoMode, 3, 0);
+            this.tableLayoutPanel1.Controls.Add(this.rbRandomizerMode, 0, 0);
+            this.tableLayoutPanel1.Controls.Add(this.rbVanillaMode, 1, 0);
+            this.tableLayoutPanel1.Controls.Add(this.rbMariaMode, 2, 0);
+            this.tableLayoutPanel1.Location = new System.Drawing.Point(18, 18);
+            this.tableLayoutPanel1.Name = "tableLayoutPanel1";
+            this.tableLayoutPanel1.RowCount = 1;
+            this.tableLayoutPanel1.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableLayoutPanel1.Size = new System.Drawing.Size(410, 36);
+            this.tableLayoutPanel1.TabIndex = 19;
+            // 
             // frmMain
             // 
             this.AllowDrop = true;
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.None;
             this.BackColor = System.Drawing.SystemColors.Control;
             this.BackgroundImage = global::SotNRandomizerLauncher.Properties.Resources.gradient;
-            this.ClientSize = new System.Drawing.Size(739, 497);
+            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
+            this.ClientSize = new System.Drawing.Size(739, 567);
+            this.Controls.Add(this.groupBox2);
             this.Controls.Add(this.groupBox1);
             this.Controls.Add(this.lblVersion);
             this.Controls.Add(this.lblOfflineMode);
             this.Controls.Add(this.btnRandomizer);
-            this.Controls.Add(this.lblPlayLastSeed);
-            this.Controls.Add(this.grpSeed);
             this.Controls.Add(this.btnPlay);
             this.Controls.Add(this.grpTools);
             this.Controls.Add(this.grpOptions);
@@ -542,6 +675,9 @@
             this.Controls.Add(this.btnTutorials);
             this.Controls.Add(this.grpNews);
             this.Controls.Add(this.lblCore);
+            this.Controls.Add(this.lblPlayLastSeed);
+            this.Controls.Add(this.grpSeed);
+            this.DoubleBuffered = true;
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedSingle;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "frmMain";
@@ -563,6 +699,9 @@
             this.grpSeed.PerformLayout();
             this.groupBox1.ResumeLayout(false);
             this.groupBox1.PerformLayout();
+            this.groupBox2.ResumeLayout(false);
+            this.tableLayoutPanel1.ResumeLayout(false);
+            this.tableLayoutPanel1.PerformLayout();
             this.ResumeLayout(false);
             this.PerformLayout();
 
@@ -601,11 +740,18 @@
         private System.Windows.Forms.Label lblVersion;
         private System.Windows.Forms.Button btnPlaceholder;
         private System.Windows.Forms.Label lblCore;
-        private System.Windows.Forms.Button button1;
         private System.Windows.Forms.GroupBox groupBox1;
         private System.Windows.Forms.Label label1;
         private System.Windows.Forms.Button btnReloadSkin;
         private System.Windows.Forms.Button button2;
+        private System.Windows.Forms.RadioButton rbMariaMode;
+        private System.Windows.Forms.GroupBox groupBox2;
+        private System.Windows.Forms.TableLayoutPanel tableLayoutPanel1;
+        private System.Windows.Forms.Button btnPresetGenerator;
+        private System.Windows.Forms.RadioButton rbRandomizerMode;
+        private System.Windows.Forms.RadioButton rbVanillaMode;
+        private System.Windows.Forms.Button button1;
+        private System.Windows.Forms.RadioButton rbMapRandoMode;
     }
 }
 

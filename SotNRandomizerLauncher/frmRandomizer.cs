@@ -484,8 +484,7 @@ namespace SotNRandomizerLauncher
                 ForbiddenShortcut = cbForbiddenShortcut.Checked,
                 EnhancedCross = cbEnhancedCross.Checked,
                 MaximumMuramasa = cbMaxMuramasa.Checked,
-                EnhancedDarkShield = cbEnhancedDark.Checked,
-                SwordOfBrawn = cbSwordBrawn.Checked
+                EnhancedWeapons = cbEnhancedWeapons.Checked
             };
         }
 
