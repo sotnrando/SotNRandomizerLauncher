@@ -1,22 +1,18 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Runtime.Remoting.Messaging;
 using System.Text;
 using System.Threading.Tasks;
-using System.Web.UI.WebControls;
-using System.Windows.Forms;
 using static System.Net.WebRequestMethods;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class cntLeaderboards : UserControl
+    public partial class cntLeaderboards : Page
     {
         Dictionary<int, dynamic> places = new Dictionary<int, dynamic>();
         Dictionary<string, LeaderboardPreset> presetDictionary;
@@ -67,17 +63,24 @@ namespace SotNRandomizerLauncher
             presetDictionary = leaderboardPresets.ToDictionary(p => p.PresetName, p => p);
 
             // Populate ComboBox with names
-            cbPreset.DataSource = leaderboardPresets;
-            cbPreset.DisplayMember = "Name";            
+            cbPreset.ItemsSource = leaderboardPresets;
+
         }
 
         private void cntLeaderboards_Load(object sender, EventArgs e)
         {
-            if (this.DesignMode) return;
+            if (Design.IsDesignMode || loaded) return;
             LoadPlaces();
-            GetPresets();
+            try { GetPresets(); }
+            catch (Exception)
+            {
+                HideAllItems();
+                lblDefaultMessage.Text = "Leaderboards unavailable.";
+                lblDefaultMessage.Show();
+                return;
+            }
             HideAllItems();
-            lblDefaultMessage.Show();            
+            lblDefaultMessage.Show();
             cbBestBy.SelectedItem = "Time";
             this.loaded = true;
             cbPreset.SelectedIndex = cbPreset.FindStringExact("Safe");
@@ -94,7 +97,7 @@ namespace SotNRandomizerLauncher
         {
             lblDefaultMessage.Hide();
             lblTitle.Hide();
-            foreach (Control control in this.Controls)
+            foreach (Control control in this.Children)
             {
                 if (control is TopLeaderboardItem || control is LeaderboardItem)
                 {
@@ -127,19 +130,19 @@ namespace SotNRandomizerLauncher
             switch (place)
             {
                 case 1:
-                    places[place].TextColor = Color.Orange;
+                    places[place].TextColor = Brushes.Orange;
                     places[place].PlayerTitle = "First Place";
                     break;
                 case 2:
-                    places[place].TextColor = Color.Violet;
+                    places[place].TextColor = Brushes.Violet;
                     places[place].PlayerTitle = "Second Place";
                     break;
                 case 3:
-                    places[place].TextColor = Color.Salmon;
+                    places[place].TextColor = Brushes.Salmon;
                     places[place].PlayerTitle = "Third Place";
                     break;
                 case 4:
-                    places[place].TextColor = Color.LightGreen;
+                    places[place].TextColor = Brushes.LightGreen;
                     places[place].PlayerTitle = "Fourth Place";
                     break;
                 default:
@@ -156,7 +159,7 @@ namespace SotNRandomizerLauncher
                             placeTitle = "Eighth Place";
                             break;
                     }
-                    places[place].TextColor = Color.White;
+                    places[place].TextColor = Brushes.White;
                     places[place].PlayerTitle = placeTitle;
                     break;
             }
@@ -183,7 +186,7 @@ namespace SotNRandomizerLauncher
                     lblDefaultMessage.Text = "No data found for the selected preset.";
                     return;
                 }
-                lblDefaultMessage.Hide();                
+                lblDefaultMessage.Hide();
                 lblTitle.Text = $"{selectedPreset.PresetName} (by Elo)";
                 lblTitle.Show();
                 foreach (dynamic player in result.leaderboards)
@@ -239,7 +242,7 @@ namespace SotNRandomizerLauncher
 
         private void cntLeaderboards_VisibleChanged(object sender, EventArgs e)
         {
-            if (this.DesignMode) return;
+            if (Design.IsDesignMode) return;
         }
     }
 }

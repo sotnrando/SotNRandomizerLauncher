@@ -1,17 +1,15 @@
-﻿using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class frmExcludeSongs : Form
+    public partial class frmExcludeSongs : LauncherWindow
     {
         public frmExcludeSongs()
         {
@@ -57,7 +55,7 @@ namespace SotNRandomizerLauncher
                 songCode = songCode.Replace(" ", "_");
                 songStringByComma += $"{songCode},";
             }
-            songStringByComma = songStringByComma.Remove(songStringByComma.Length - 1);
+            songStringByComma = songStringByComma.TrimEnd(',');
             LauncherClient.SetAppConfig("ExcludedSongs", songStringByComma);
             this.Close();
         }
@@ -65,7 +63,7 @@ namespace SotNRandomizerLauncher
         private void frmExcludeSongs_Activated(object sender, EventArgs e)
         {
             // Load the previously chosen songs.
-            string songsByComma = LauncherClient.GetConfigValue("ExcludedSongs");           
+            string songsByComma = LauncherClient.GetConfigValue("ExcludedSongs");
             if(songsByComma == null)
             {
                 return;
@@ -77,10 +75,10 @@ namespace SotNRandomizerLauncher
             {
                 string convertedName = item.ToUpper();
                 convertedName = convertedName.Replace(" ", "_");
-                bool exists = Array.Exists(songsBackToArray, element => element == convertedName);                
+                bool exists = Array.Exists(songsBackToArray, element => element == convertedName);
                 if (exists)
                 {
-                    itemList.Add(item);                    
+                    itemList.Add(item);
                 }
             }
 

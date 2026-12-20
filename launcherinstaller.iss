@@ -2,7 +2,7 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 
 #define MyAppName "Symphony of the Night Randomizer Launcher"
-#define MyAppVersion "0.4.4.1"
+#define MyAppVersion "0.6.2"
 #define MyAppPublisher "SacredLucy"
 #define MyAppURL "https://github.com/LuciaRolon/SotNRandomizerLauncher"
 #define MyAppExeName "SotNRandomizerLauncher.exe"
@@ -33,19 +33,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}";
 
 [Files]
-Source: "SotNRandomizerLauncher\bin\Release\{#MyAppExeName}"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\apply_ppf.bat"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\applyppf3_vc.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\error_recalc.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\Newtonsoft.Json.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\Newtonsoft.Json.xml"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\SotNRandomizerLauncher.application"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\SotNRandomizerLauncher.exe.manifest"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\SotNRandomizerLauncher.pdb"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\LauncherUpdater.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\LauncherUpdater.exe.config"; DestDir: "{app}"; Flags: ignoreversion
-Source: "SotNRandomizerLauncher\bin\Release\baseFiles\*"; DestDir: "{app}\baseFiles"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "SotNRandomizerLauncher\Captykure.ico"; DestDir: "{app}"; Flags: ignoreversion 
+Source: "artifacts\win-x64\*"; DestDir: "{app}"; Excludes: "apps,files,backup,user.settings.config,*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "SotNRandomizerLauncher\Captykure.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\Captykure.ico"

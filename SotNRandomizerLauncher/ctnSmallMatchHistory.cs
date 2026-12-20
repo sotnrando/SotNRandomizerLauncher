@@ -1,18 +1,16 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Linq;
 using System.Net.Http;
 using System.Security.Policy;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class ctnSmallMatchHistory : UserControl
+    public partial class ctnSmallMatchHistory : Page
     {
         public static string NumberToPlace(int number)
         {
@@ -79,13 +77,13 @@ namespace SotNRandomizerLauncher
             {
                 if(value > 0)
                 {
-                    lblPlace.ForeColor = Color.Green;
+                    lblPlace.Foreground = Brushes.Green;
                 }else if(value < 0){
-                    lblPlace.ForeColor = Color.Red;
+                    lblPlace.Foreground = Brushes.Red;
                 }
                 else
                 {
-                    lblPlace.ForeColor = Color.SandyBrown;
+                    lblPlace.Foreground = Brushes.SandyBrown;
                 }
                 lblEloChange.Text = $"Elo Change: {value}";
             }
@@ -128,7 +126,7 @@ namespace SotNRandomizerLauncher
                 byte[] imageBytes = await client.GetByteArrayAsync("https://storage.googleapis.com/sotn-rando-bucket/icons/sotn-ico-3.png");
                 using (var stream = new System.IO.MemoryStream(imageBytes))
                 {
-                    pbPresetImage.Image = Image.FromStream(stream);
+                    pbPresetImage.Image = new Bitmap(stream);
                 }
             }
         }

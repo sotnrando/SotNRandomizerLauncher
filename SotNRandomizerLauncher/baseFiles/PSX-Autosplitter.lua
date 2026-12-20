@@ -201,7 +201,13 @@ local started = false
 
 
 local function init_livesplit()
-    pipe_handle = io.open("//./pipe/LiveSplit", 'a')
+    local target = os.getenv("SOTN_SPLITS") or "//./pipe/LiveSplit"
+    -- Windows starts LiveSplit after BizHawk. Keep emulating during startup.
+    for attempt = 1, 120 do
+        pipe_handle = io.open(target, 'ab')
+        if pipe_handle then break end
+        for i = 1, 15 do emu.frameadvance() end
+    end
 
     if not pipe_handle then
         error("\nFailed to open LiveSplit named pipe!\n" ..
@@ -480,7 +486,7 @@ local function main()
     end
 end
 
--- Set up our TCP socket to LiveSplit and send a reset to be sure
+-- Set up our connection to LiveSplit and send a reset to be sure
 pipe_handle = init_livesplit()
 
 while true do

@@ -1,18 +1,16 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class cntProfile : UserControl
+    public partial class cntProfile : Page
     {
         public cntProfile()
         {
@@ -38,7 +36,7 @@ namespace SotNRandomizerLauncher
                     byte[] imageBytes = await client.GetByteArrayAsync(url);
                     using (var stream = new System.IO.MemoryStream(imageBytes))
                     {
-                        pbUserIcon.Image = Image.FromStream(stream);
+                        pbUserIcon.Image = new Bitmap(stream);
                     }
                 }
             }
@@ -50,7 +48,7 @@ namespace SotNRandomizerLauncher
 
         private void cntProfile_Load(object sender, EventArgs e)
         {
-            
+
         }
         public static string CapitalizeFirstLetter(string input)
         {
@@ -60,30 +58,29 @@ namespace SotNRandomizerLauncher
             return char.ToUpper(input[0]) + input.Substring(1);
         }
 
-        private void CaptureFormToClipboard()
+        private async void CaptureFormToClipboard()
         {
             btnShareProfile.Hide();
-            // Create a Bitmap object to capture the form
-            Rectangle rect = this.ClientRectangle;
-            
-            using (Bitmap bmp = new Bitmap(rect.Width, rect.Height))
+            try
             {
-                this.DrawToBitmap(bmp, rect);
-                Clipboard.SetImage(bmp);
+                var image = new RenderTargetBitmap(new PixelSize((int)Bounds.Width, (int)Bounds.Height));
+                image.Render(this);
+                await TopLevel.GetTopLevel(this).Clipboard.SetBitmapAsync(image);
+                MessageBox.Show("Screenshot saved to clipboard!");
             }
-            btnShareProfile.Show();
-            MessageBox.Show("Screenshot saved to clipboard!");
+            finally { btnShareProfile.Show(); }
         }
 
         private void pbUserIcon_VisibleChanged(object sender, EventArgs e)
         {
-            if (this.Visible)
+            if (this.IsVisible)
             {
                 string playerId = LauncherClient.GetConfigValue("PlayerDiscordId");
                 lblUsername.Text = CapitalizeFirstLetter(LauncherClient.GetConfigValue("PlayerDiscordUsername"));
                 if (playerId == null || playerId == "") return;
                 LoadImageAsync(GetPlayerIcon(playerId));
                 dynamic result = LauncherClient.CallDataAPI($"user_by_id/{playerId}");
+                if (result == null) return;
                 if (result.twitch == null)
                 {
                     lblTwitch.Hide();
@@ -91,7 +88,7 @@ namespace SotNRandomizerLauncher
                 else
                 {
                     lblTwitch.Text = $"Twitch: {(string)result.twitch}";
-                }                
+                }
                 string bestPreset = "";
                 int bestPresetRank = 0;
                 int totalMatches = 0;
@@ -126,8 +123,9 @@ namespace SotNRandomizerLauncher
         {
             string playerUser = LauncherClient.GetConfigValue("PlayerDiscordUsername");
             dynamic result = LauncherClient.CallDataAPI($"player_match_history/{playerUser}?number_of_matches=5");
+            if (result == null) return;
             int matchIdx = 0;
-            foreach(ctnSmallMatchHistory matchHistory in this.Controls.OfType<ctnSmallMatchHistory>().OrderBy(c => c.Location.Y))
+            foreach(ctnSmallMatchHistory matchHistory in this.Children.OfType<ctnSmallMatchHistory>().OrderBy(c => Canvas.GetTop(c)))
             {
                 if (matchIdx >= result.match_history.Count) break;
                 dynamic history = result.match_history[matchIdx];
@@ -140,7 +138,7 @@ namespace SotNRandomizerLauncher
                 else
                 {
                     matchHistory.Time = (string)history.time;
-                }                
+                }
                 matchHistory.EloChange = (int)history.elo_change;
                 matchHistory.MatchType = CapitalizeFirstLetter((string)history.match_type);
                 matchHistory.MatchDate = StrDatetimeToDate((string)history.finished_at);

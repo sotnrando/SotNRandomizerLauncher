@@ -42,7 +42,9 @@ namespace SotNRandomizerLauncher
         public static string Restore(string address)
         {
             string origin = HostedOrigin(address);
-            if (origin == null || !File.Exists(Login)) return null;
+            if (origin == null) return null;
+            if (!OperatingSystem.IsWindows()) return Platform.ReadSecret(origin);
+            if (!File.Exists(Login)) return null;
             try
             {
                 byte[] clear = ProtectedData.Unprotect(File.ReadAllBytes(Login),
@@ -60,6 +62,11 @@ namespace SotNRandomizerLauncher
             if (origin == null) return;
             Directory.CreateDirectory(Folder);
             File.WriteAllText(LastServer, origin);
+            if (!OperatingSystem.IsWindows())
+            {
+                Platform.SaveSecret(origin, id);
+                return;
+            }
             if (string.IsNullOrEmpty(id))
             {
                 File.Delete(Login);

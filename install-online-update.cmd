@@ -1,26 +1,17 @@
 @echo off
 setlocal
-cd /d "%~dp0SotNRandomizerLauncher" || exit /b 1
-set "target=bin\Release\SotNRandomizerLauncher.exe"
-if not exist "%target%" goto missing
-if not exist "obj\Release\SotNRandomizerLauncher.exe" goto missing
-if not exist "baseFiles\OnlineRace.lua" goto missing
-if not exist "bin\Release\baseFiles\" goto missing
-echo Updating the local Release launcher. Close both launcher windows first.
-copy /b /y "obj\Release\SotNRandomizerLauncher.exe" "%target%.new" >nul || goto failed
-if not exist "%target%.before-online" (
-    copy /b "%target%" "%target%.before-online" >nul || goto failed
+cd /d "%~dp0"
+set "target=SotNRandomizerLauncher\bin\Release"
+if not exist "%target%\SotNRandomizerLauncher.exe" (
+  echo No existing local Release installation. Use build-launcher.cmd for a new build.
+  exit /b 1
 )
-move /y "%target%.new" "%target%" >nul || goto failed
-copy /b /y "baseFiles\OnlineRace.lua" "bin\Release\baseFiles\OnlineRace.lua" >nul || goto failed
+call build-launcher.cmd --quiet
+if errorlevel 1 exit /b 1
+if not exist "%target%\SotNRandomizerLauncher.exe.before-online" (
+  copy /b "%target%\SotNRandomizerLauncher.exe" "%target%\SotNRandomizerLauncher.exe.before-online" >nul || exit /b 1
+)
+robocopy "artifacts\win-x64" "%target%" /E /R:1 /W:1 /XD apps files backup /XF user.settings.config
+if errorlevel 8 exit /b 1
 echo Updated. Open Matchmaking in the launcher.
-pause
 exit /b 0
-:missing
-echo Build the Release launcher first. See ONLINE-RACES.md.
-pause
-exit /b 1
-:failed
-echo Update incomplete. Close all launcher windows, check folder permissions and run this again.
-pause
-exit /b 1

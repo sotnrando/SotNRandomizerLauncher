@@ -1,272 +1,145 @@
-﻿namespace SotNRandomizerLauncher
+namespace SotNRandomizerLauncher;
+
+partial class cntLeaderboards
 {
-    partial class cntLeaderboards
+    private readonly Label lblPreset = new();
+    private readonly ComboBox cbPreset = new();
+    private readonly ComboBox cbBestBy = new();
+    private readonly Label label1 = new();
+    private readonly Label lblDefaultMessage = new();
+    private readonly Label lblTitle = new();
+    private readonly LeaderboardItem leaderboardItem5 = new();
+    private readonly LeaderboardItem leaderboardItem4 = new();
+    private readonly LeaderboardItem leaderboardItem3 = new();
+    private readonly LeaderboardItem leaderboardItem2 = new();
+    private readonly LeaderboardItem leaderboardItem1 = new();
+    private readonly TopLeaderboardItem topLeaderboardItem2 = new();
+    private readonly TopLeaderboardItem topLeaderboardItem3 = new();
+    private readonly TopLeaderboardItem topLeaderboardItem1 = new();
+
+    private void InitializeComponent()
     {
-        /// <summary> 
-        /// Variable del diseñador necesaria.
-        /// </summary>
-        private System.ComponentModel.IContainer components = null;
+        lblPreset.Name = "lblPreset";
+        lblPreset.Text = "Preset";
+        lblPreset.Padding = new Thickness(2, 0);
+        lblPreset.FontFamily = Layout.Ui;
+        lblPreset.FontSize = 15;
+        lblPreset.FontWeight = FontWeight.SemiBold;
+        lblPreset.Foreground = Brushes.White;
+        lblPreset.VerticalContentAlignment = VerticalAlignment.Center;
+        lblPreset.TabIndex = 9;
+        lblPreset.Place(58, 11);
 
-        /// <summary> 
-        /// Limpiar los recursos que se estén usando.
-        /// </summary>
-        /// <param name="disposing">true si los recursos administrados se deben desechar; false en caso contrario.</param>
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing && (components != null))
-            {
-                components.Dispose();
-            }
-            base.Dispose(disposing);
-        }
+        cbPreset.Name = "cbPreset";
+        cbPreset.Width = 138;
+        cbPreset.Height = 21;
+        cbPreset.Background = Brushes.Black;
+        cbPreset.Foreground = Brushes.White;
+        cbPreset.TabIndex = 10;
+        cbPreset.Place(16, 34);
+        cbPreset.Items.AddRange(["First Castle"]);
 
-        #region Código generado por el Diseñador de componentes
+        cbBestBy.Name = "cbBestBy";
+        cbBestBy.Width = 138;
+        cbBestBy.Height = 21;
+        cbBestBy.Background = Brushes.Black;
+        cbBestBy.Foreground = Brushes.White;
+        cbBestBy.TabIndex = 12;
+        cbBestBy.Place(16, 97);
+        cbBestBy.Items.AddRange(["Time", "Elo"]);
 
-        /// <summary> 
-        /// Método necesario para admitir el Diseñador. No se puede modificar
-        /// el contenido de este método con el editor de código.
-        /// </summary>
-        private void InitializeComponent()
-        {
-            this.lblPreset = new System.Windows.Forms.Label();
-            this.cbPreset = new System.Windows.Forms.ComboBox();
-            this.cbBestBy = new System.Windows.Forms.ComboBox();
-            this.label1 = new System.Windows.Forms.Label();
-            this.lblDefaultMessage = new System.Windows.Forms.Label();
-            this.lblTitle = new System.Windows.Forms.Label();
-            this.leaderboardItem5 = new SotNRandomizerLauncher.LeaderboardItem();
-            this.leaderboardItem4 = new SotNRandomizerLauncher.LeaderboardItem();
-            this.leaderboardItem3 = new SotNRandomizerLauncher.LeaderboardItem();
-            this.leaderboardItem2 = new SotNRandomizerLauncher.LeaderboardItem();
-            this.leaderboardItem1 = new SotNRandomizerLauncher.LeaderboardItem();
-            this.topLeaderboardItem2 = new SotNRandomizerLauncher.TopLeaderboardItem();
-            this.topLeaderboardItem3 = new SotNRandomizerLauncher.TopLeaderboardItem();
-            this.topLeaderboardItem1 = new SotNRandomizerLauncher.TopLeaderboardItem();
-            this.SuspendLayout();
-            // 
-            // lblPreset
-            // 
-            this.lblPreset.AutoSize = true;
-            this.lblPreset.BackColor = System.Drawing.Color.Transparent;
-            this.lblPreset.Font = new System.Drawing.Font("Segoe UI Semibold", 11.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblPreset.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.lblPreset.Location = new System.Drawing.Point(58, 11);
-            this.lblPreset.Name = "lblPreset";
-            this.lblPreset.Size = new System.Drawing.Size(51, 20);
-            this.lblPreset.TabIndex = 9;
-            this.lblPreset.Text = "Preset";
-            this.lblPreset.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // cbPreset
-            // 
-            this.cbPreset.BackColor = System.Drawing.SystemColors.InfoText;
-            this.cbPreset.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cbPreset.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.cbPreset.FormattingEnabled = true;
-            this.cbPreset.Items.AddRange(new object[] {
-            "First Castle"});
-            this.cbPreset.Location = new System.Drawing.Point(16, 34);
-            this.cbPreset.Name = "cbPreset";
-            this.cbPreset.Size = new System.Drawing.Size(138, 21);
-            this.cbPreset.TabIndex = 10;
-            this.cbPreset.SelectedIndexChanged += new System.EventHandler(this.cbPreset_SelectedIndexChanged);
-            // 
-            // cbBestBy
-            // 
-            this.cbBestBy.BackColor = System.Drawing.SystemColors.InfoText;
-            this.cbBestBy.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.cbBestBy.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.cbBestBy.FormattingEnabled = true;
-            this.cbBestBy.Items.AddRange(new object[] {
-            "Time",
-            "Elo"});
-            this.cbBestBy.Location = new System.Drawing.Point(16, 97);
-            this.cbBestBy.Name = "cbBestBy";
-            this.cbBestBy.Size = new System.Drawing.Size(138, 21);
-            this.cbBestBy.TabIndex = 12;
-            this.cbBestBy.SelectedIndexChanged += new System.EventHandler(this.cbBestBy_SelectedIndexChanged);
-            // 
-            // label1
-            // 
-            this.label1.AutoSize = true;
-            this.label1.BackColor = System.Drawing.Color.Transparent;
-            this.label1.Font = new System.Drawing.Font("Segoe UI Semibold", 11.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.label1.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.label1.Location = new System.Drawing.Point(55, 74);
-            this.label1.Name = "label1";
-            this.label1.Size = new System.Drawing.Size(58, 20);
-            this.label1.TabIndex = 11;
-            this.label1.Text = "Best By";
-            this.label1.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            // 
-            // lblDefaultMessage
-            // 
-            this.lblDefaultMessage.AutoSize = true;
-            this.lblDefaultMessage.BackColor = System.Drawing.Color.Transparent;
-            this.lblDefaultMessage.Font = new System.Drawing.Font("Segoe UI", 20.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblDefaultMessage.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.lblDefaultMessage.Location = new System.Drawing.Point(435, 220);
-            this.lblDefaultMessage.Name = "lblDefaultMessage";
-            this.lblDefaultMessage.Size = new System.Drawing.Size(291, 74);
-            this.lblDefaultMessage.TabIndex = 13;
-            this.lblDefaultMessage.Text = "Select a Preset to \r\nsee the Leaderboards";
-            this.lblDefaultMessage.TextAlign = System.Drawing.ContentAlignment.TopCenter;
-            // 
-            // lblTitle
-            // 
-            this.lblTitle.BackColor = System.Drawing.Color.Transparent;
-            this.lblTitle.Font = new System.Drawing.Font("Segoe UI", 14.25F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.lblTitle.ForeColor = System.Drawing.SystemColors.ControlLightLight;
-            this.lblTitle.Location = new System.Drawing.Point(454, 11);
-            this.lblTitle.Name = "lblTitle";
-            this.lblTitle.Size = new System.Drawing.Size(272, 31);
-            this.lblTitle.TabIndex = 14;
-            this.lblTitle.Text = "Bounty Hunter (by Time)";
-            this.lblTitle.TextAlign = System.Drawing.ContentAlignment.TopCenter;
-            this.lblTitle.Visible = false;
-            // 
-            // leaderboardItem5
-            // 
-            this.leaderboardItem5.BackColor = System.Drawing.Color.Transparent;
-            this.leaderboardItem5.ImageUrl = null;
-            this.leaderboardItem5.Location = new System.Drawing.Point(176, 465);
-            this.leaderboardItem5.Name = "leaderboardItem5";
-            this.leaderboardItem5.Seed = "";
-            this.leaderboardItem5.SeedUrl = null;
-            this.leaderboardItem5.Size = new System.Drawing.Size(828, 47);
-            this.leaderboardItem5.TabIndex = 7;
-            this.leaderboardItem5.TextColor = System.Drawing.Color.Empty;
-            // 
-            // leaderboardItem4
-            // 
-            this.leaderboardItem4.BackColor = System.Drawing.Color.Transparent;
-            this.leaderboardItem4.ImageUrl = null;
-            this.leaderboardItem4.Location = new System.Drawing.Point(176, 412);
-            this.leaderboardItem4.Name = "leaderboardItem4";
-            this.leaderboardItem4.Seed = "";
-            this.leaderboardItem4.SeedUrl = null;
-            this.leaderboardItem4.Size = new System.Drawing.Size(828, 47);
-            this.leaderboardItem4.TabIndex = 6;
-            this.leaderboardItem4.TextColor = System.Drawing.Color.Empty;
-            // 
-            // leaderboardItem3
-            // 
-            this.leaderboardItem3.BackColor = System.Drawing.Color.Transparent;
-            this.leaderboardItem3.ImageUrl = null;
-            this.leaderboardItem3.Location = new System.Drawing.Point(176, 359);
-            this.leaderboardItem3.Name = "leaderboardItem3";
-            this.leaderboardItem3.Seed = "";
-            this.leaderboardItem3.SeedUrl = null;
-            this.leaderboardItem3.Size = new System.Drawing.Size(828, 47);
-            this.leaderboardItem3.TabIndex = 5;
-            this.leaderboardItem3.TextColor = System.Drawing.Color.Empty;
-            // 
-            // leaderboardItem2
-            // 
-            this.leaderboardItem2.BackColor = System.Drawing.Color.Transparent;
-            this.leaderboardItem2.ImageUrl = null;
-            this.leaderboardItem2.Location = new System.Drawing.Point(176, 306);
-            this.leaderboardItem2.Name = "leaderboardItem2";
-            this.leaderboardItem2.Seed = "";
-            this.leaderboardItem2.SeedUrl = null;
-            this.leaderboardItem2.Size = new System.Drawing.Size(828, 47);
-            this.leaderboardItem2.TabIndex = 4;
-            this.leaderboardItem2.TextColor = System.Drawing.Color.Empty;
-            // 
-            // leaderboardItem1
-            // 
-            this.leaderboardItem1.BackColor = System.Drawing.Color.Transparent;
-            this.leaderboardItem1.ImageUrl = "";
-            this.leaderboardItem1.Location = new System.Drawing.Point(176, 253);
-            this.leaderboardItem1.Name = "leaderboardItem1";
-            this.leaderboardItem1.Seed = "";
-            this.leaderboardItem1.SeedUrl = null;
-            this.leaderboardItem1.Size = new System.Drawing.Size(828, 47);
-            this.leaderboardItem1.TabIndex = 3;
-            this.leaderboardItem1.TextColor = System.Drawing.Color.Empty;
-            // 
-            // topLeaderboardItem2
-            // 
-            this.topLeaderboardItem2.BackColor = System.Drawing.Color.Transparent;
-            this.topLeaderboardItem2.ImageUrl = "";
-            this.topLeaderboardItem2.Location = new System.Drawing.Point(176, 4);
-            this.topLeaderboardItem2.Name = "topLeaderboardItem2";
-            this.topLeaderboardItem2.Seed = "";
-            this.topLeaderboardItem2.SeedUrl = null;
-            this.topLeaderboardItem2.Size = new System.Drawing.Size(272, 213);
-            this.topLeaderboardItem2.TabIndex = 2;
-            this.topLeaderboardItem2.TextColor = System.Drawing.Color.Empty;
-            // 
-            // topLeaderboardItem3
-            // 
-            this.topLeaderboardItem3.BackColor = System.Drawing.Color.Transparent;
-            this.topLeaderboardItem3.ImageUrl = null;
-            this.topLeaderboardItem3.Location = new System.Drawing.Point(732, 4);
-            this.topLeaderboardItem3.Name = "topLeaderboardItem3";
-            this.topLeaderboardItem3.Seed = "";
-            this.topLeaderboardItem3.SeedUrl = null;
-            this.topLeaderboardItem3.Size = new System.Drawing.Size(272, 213);
-            this.topLeaderboardItem3.TabIndex = 1;
-            this.topLeaderboardItem3.TextColor = System.Drawing.Color.Empty;
-            // 
-            // topLeaderboardItem1
-            // 
-            this.topLeaderboardItem1.BackColor = System.Drawing.Color.Transparent;
-            this.topLeaderboardItem1.ImageUrl = null;
-            this.topLeaderboardItem1.Location = new System.Drawing.Point(454, 34);
-            this.topLeaderboardItem1.Name = "topLeaderboardItem1";
-            this.topLeaderboardItem1.Seed = "";
-            this.topLeaderboardItem1.SeedUrl = null;
-            this.topLeaderboardItem1.Size = new System.Drawing.Size(272, 213);
-            this.topLeaderboardItem1.TabIndex = 0;
-            this.topLeaderboardItem1.TextColor = System.Drawing.Color.Empty;
-            this.topLeaderboardItem1.Load += new System.EventHandler(this.topLeaderboardItem1_Load);
-            // 
-            // cntLeaderboards
-            // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackgroundImage = global::SotNRandomizerLauncher.Properties.Resources.gradient;
-            this.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
-            this.Controls.Add(this.lblTitle);
-            this.Controls.Add(this.lblDefaultMessage);
-            this.Controls.Add(this.cbBestBy);
-            this.Controls.Add(this.label1);
-            this.Controls.Add(this.cbPreset);
-            this.Controls.Add(this.lblPreset);
-            this.Controls.Add(this.leaderboardItem5);
-            this.Controls.Add(this.leaderboardItem4);
-            this.Controls.Add(this.leaderboardItem3);
-            this.Controls.Add(this.leaderboardItem2);
-            this.Controls.Add(this.leaderboardItem1);
-            this.Controls.Add(this.topLeaderboardItem2);
-            this.Controls.Add(this.topLeaderboardItem3);
-            this.Controls.Add(this.topLeaderboardItem1);
-            this.DoubleBuffered = true;
-            this.Name = "cntLeaderboards";
-            this.Size = new System.Drawing.Size(1007, 532);
-            this.Load += new System.EventHandler(this.cntLeaderboards_Load);
-            this.VisibleChanged += new System.EventHandler(this.cntLeaderboards_VisibleChanged);
-            this.ResumeLayout(false);
-            this.PerformLayout();
+        label1.Name = "label1";
+        label1.Text = "Best By";
+        label1.Padding = new Thickness(2, 0);
+        label1.FontFamily = Layout.Ui;
+        label1.FontSize = 15;
+        label1.FontWeight = FontWeight.SemiBold;
+        label1.Foreground = Brushes.White;
+        label1.VerticalContentAlignment = VerticalAlignment.Center;
+        label1.TabIndex = 11;
+        label1.Place(55, 74);
 
-        }
+        lblDefaultMessage.Name = "lblDefaultMessage";
+        lblDefaultMessage.Text = "Select a Preset to \r\nsee the Leaderboards";
+        lblDefaultMessage.Padding = new Thickness(2, 0);
+        lblDefaultMessage.FontFamily = Layout.Ui;
+        lblDefaultMessage.FontSize = 27;
+        lblDefaultMessage.FontWeight = FontWeight.Bold;
+        lblDefaultMessage.Foreground = Brushes.White;
+        lblDefaultMessage.TextAlignment = TextAlignment.Center;
+        lblDefaultMessage.TabIndex = 13;
+        lblDefaultMessage.Place(435, 220);
 
-        #endregion
+        lblTitle.Name = "lblTitle";
+        lblTitle.Text = "Bounty Hunter (by Time)";
+        lblTitle.Width = 272;
+        lblTitle.Height = 31;
+        lblTitle.FontFamily = Layout.Ui;
+        lblTitle.FontSize = 19;
+        lblTitle.FontWeight = FontWeight.Bold;
+        lblTitle.Foreground = Brushes.White;
+        lblTitle.TextAlignment = TextAlignment.Center;
+        lblTitle.IsVisible = false;
+        lblTitle.TabIndex = 14;
+        lblTitle.Place(454, 11);
 
-        private TopLeaderboardItem topLeaderboardItem1;
-        private TopLeaderboardItem topLeaderboardItem3;
-        private TopLeaderboardItem topLeaderboardItem2;
-        private LeaderboardItem leaderboardItem1;
-        private LeaderboardItem leaderboardItem2;
-        private LeaderboardItem leaderboardItem3;
-        private LeaderboardItem leaderboardItem4;
-        private LeaderboardItem leaderboardItem5;
-        private System.Windows.Forms.Label lblPreset;
-        private System.Windows.Forms.ComboBox cbPreset;
-        private System.Windows.Forms.ComboBox cbBestBy;
-        private System.Windows.Forms.Label label1;
-        private System.Windows.Forms.Label lblDefaultMessage;
-        private System.Windows.Forms.Label lblTitle;
+        leaderboardItem5.Name = "leaderboardItem5";
+        leaderboardItem5.Width = 828;
+        leaderboardItem5.Height = 47;
+        leaderboardItem5.TabIndex = 7;
+        leaderboardItem5.Place(176, 465);
+
+        leaderboardItem4.Name = "leaderboardItem4";
+        leaderboardItem4.Width = 828;
+        leaderboardItem4.Height = 47;
+        leaderboardItem4.TabIndex = 6;
+        leaderboardItem4.Place(176, 412);
+
+        leaderboardItem3.Name = "leaderboardItem3";
+        leaderboardItem3.Width = 828;
+        leaderboardItem3.Height = 47;
+        leaderboardItem3.TabIndex = 5;
+        leaderboardItem3.Place(176, 359);
+
+        leaderboardItem2.Name = "leaderboardItem2";
+        leaderboardItem2.Width = 828;
+        leaderboardItem2.Height = 47;
+        leaderboardItem2.TabIndex = 4;
+        leaderboardItem2.Place(176, 306);
+
+        leaderboardItem1.Name = "leaderboardItem1";
+        leaderboardItem1.Width = 828;
+        leaderboardItem1.Height = 47;
+        leaderboardItem1.TabIndex = 3;
+        leaderboardItem1.Place(176, 253);
+
+        topLeaderboardItem2.Name = "topLeaderboardItem2";
+        topLeaderboardItem2.Width = 272;
+        topLeaderboardItem2.Height = 213;
+        topLeaderboardItem2.TabIndex = 2;
+        topLeaderboardItem2.Place(176, 4);
+
+        topLeaderboardItem3.Name = "topLeaderboardItem3";
+        topLeaderboardItem3.Width = 272;
+        topLeaderboardItem3.Height = 213;
+        topLeaderboardItem3.TabIndex = 1;
+        topLeaderboardItem3.Place(732, 4);
+
+        topLeaderboardItem1.Name = "topLeaderboardItem1";
+        topLeaderboardItem1.Width = 272;
+        topLeaderboardItem1.Height = 213;
+        topLeaderboardItem1.TabIndex = 0;
+        topLeaderboardItem1.Place(454, 34);
+
+        Width = 1007;
+        Height = 532;
+        Background = Artwork.Gradient(true);
+
+        Children.AddRange([topLeaderboardItem1, topLeaderboardItem3, topLeaderboardItem2, leaderboardItem1, leaderboardItem2, leaderboardItem3, leaderboardItem4, leaderboardItem5, lblPreset, cbPreset, label1, cbBestBy, lblDefaultMessage, lblTitle]);
+        cbPreset.SelectionChanged += cbPreset_SelectedIndexChanged;
+        cbBestBy.SelectionChanged += cbBestBy_SelectedIndexChanged;
+        topLeaderboardItem1.Loaded += topLeaderboardItem1_Load;
+        this.Loaded += cntLeaderboards_Load;
+        this.OnChange(IsVisibleProperty, cntLeaderboards_VisibleChanged);
     }
 }

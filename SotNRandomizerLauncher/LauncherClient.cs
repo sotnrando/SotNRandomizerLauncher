@@ -1,9 +1,7 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Configuration;
 using System.Diagnostics;
-using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -11,7 +9,6 @@ using System.Net.Http;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using System.Net.NetworkInformation;
@@ -23,19 +20,6 @@ using Newtonsoft.Json;
 
 namespace SotNRandomizerLauncher
 {
-    internal struct DownloadData
-    {       
-
-        public string downloadUrl;
-        public string releaseVersion;
-
-        public DownloadData(string url, string version)
-        {
-            downloadUrl = url;
-            releaseVersion = version;
-        }
-    }
-
     public struct BingoData
     {
 
@@ -72,19 +56,10 @@ namespace SotNRandomizerLauncher
 
         public static bool HasInternetConnection()
         {
-            try
-            {
-                using (HttpClient client = new HttpClient())
-                {
-                    HttpResponseMessage response = client.GetAsync(GetAPIUrl()).Result;
-                    return response.IsSuccessStatusCode;
-                }
-            }
-            catch
-            {
-                return false;
-            }
+            try { return !string.IsNullOrEmpty(Releases.Version(Releases.Generator)); }
+            catch (Exception) { return false; }
         }
+
         public static void RequestAndStoreFile(string fileRequested, string fileExtension, string folder)
         {
             try
@@ -113,61 +88,28 @@ namespace SotNRandomizerLauncher
         public static string RequestFile(string fileRequested, string fileExtension)
         {
             // Create an instance of OpenFileDialog
-            OpenFileDialog openFileDialog = new OpenFileDialog();
-
-            // Set properties of the OpenFileDialog
-            string latestPath = GetConfigValue("LastPathBrowsed");
-            openFileDialog.InitialDirectory = (latestPath == null) ? @"C:\" : latestPath; // Set initial directory
-            openFileDialog.Title = $"Select your {fileRequested}"; // Set dialog title
-            openFileDialog.Filter = $"{fileExtension.ToUpper()} files (*.{fileExtension})|*.{fileExtension}"; // Filter files
-
-            // Show the dialog and check if the user selected a file
-            if (openFileDialog.ShowDialog() == DialogResult.OK)
-            {
-                // Get the selected file path
-                SetLastBrowsed(openFileDialog.FileName);
-                return openFileDialog.FileName;                
-            }
-            else
-            {
-                return "";
-            }            
+            return Pick(fileRequested, fileExtension, null);
         }
 
         public static string InitiateStoreFile(string fileRequested, string suggestedFileName, string fileExtension)
         {
-            // Create an instance of OpenFileDialog
-            SaveFileDialog saveFileDialog = new SaveFileDialog();
+            return Pick(fileRequested, fileExtension, suggestedFileName);
+        }
 
-            // Set properties of the OpenFileDialog
-            string latestPath = GetConfigValue("LastPathBrowsed");
-            saveFileDialog.InitialDirectory = (latestPath == null) ? @"C:\" : latestPath; // Set initial directory
-            saveFileDialog.Title = $"Select your {fileRequested}"; // Set dialog title
-            saveFileDialog.DefaultExt = fileExtension;
-            saveFileDialog.AddExtension = true;
-            saveFileDialog.FileName = suggestedFileName;
-            saveFileDialog.Filter = $"{fileExtension.ToUpper()} files (*.{fileExtension})|*.{fileExtension}"; // Filter files
-
-            // Show the dialog and check if the user selected a file
-            if (saveFileDialog.ShowDialog() == DialogResult.OK)
-            {
-                // Get the selected file path
-                SetLastBrowsed(saveFileDialog.FileName);
-                return saveFileDialog.FileName;
-            }
-            else
-            {
-                return "";
-            }
+        private static string Pick(string title, string ext, string suggestion)
+        {
+            string path = Dialogs.Wait(Dialogs.FileAsync(title, ext, suggestion, GetConfigValue("LastPathBrowsed")));
+            if (!string.IsNullOrEmpty(path)) SetLastBrowsed(path);
+            return path ?? "";
         }
 
         public static bool InstallAreaRando()
-        {        
+        {
             string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
             // Extract the Area Rando Tool
             string areaRandoPath = Path.Combine(currentAppDirectory, "apps", "AreaRando");
             ExtractZipWithOverwrite(Path.Combine(currentAppDirectory, "baseFiles", "AreaRando.zip"), areaRandoPath);
-            LauncherClient.SetAppConfig("AreaRandoPath", areaRandoPath);            
+            LauncherClient.SetAppConfig("AreaRandoPath", areaRandoPath);
             return true;
         }
 
@@ -195,172 +137,83 @@ namespace SotNRandomizerLauncher
 
             // First we need to copy the vanilla files, starting from Track 2 & CUE since they're static
             frmMain.UpdateRandomizeStatus(20, "Copying vanilla files to directory...");
-            Configuration configs = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-            string track2Path = configs.AppSettings.Settings["Track2Path"].Value;            
-            string cuePath = configs.AppSettings.Settings["CuePath"].Value;
+            string track2Path = GetConfigValue("Track2Path");
+            string cuePath = GetConfigValue("CuePath");
             string track2FileName = Path.GetFileName(track2Path);
             string cueFileName = Path.GetFileName(cuePath);
             File.Copy(track2Path, Path.Combine(randomPath, track2FileName), true);
-            File.Copy(cuePath, Path.Combine(randomPath, cueFileName), true);
+            DiscPatch.CopyCue(cuePath, Path.Combine(randomPath, cueFileName), GetConfigValue("Track1Path"), track2Path);
 
             // Then we copy the vanilla track 1 and start randomization
-            string track1Path = configs.AppSettings.Settings["Track1Path"].Value;
+            string track1Path = GetConfigValue("Track1Path");
             string track1FileName = Path.GetFileName(track1Path);
-            File.Copy(track1Path, Path.Combine(randomPath, track1FileName), true);
-
-            // Randomization Process
             frmMain.UpdateRandomizeStatus(40, "Applying PPF...");
-            ExecuteCommand($"\"applyppf3_vc.exe\" a \"files/randomized/{track1FileName}\" \"{ppfFile}\"", "PPF Patching");
-            frmMain.UpdateRandomizeStatus(55, "Setting up Custom Skin...");
-            ModdingClient.InstallCustomSkin();
-            frmMain.UpdateRandomizeStatus(75, "Executing final touch...");
-            ExecuteCommand($"\"error_recalc.exe\" \"files/randomized/{track1FileName}\" \"{ppfFile}\"", "ECC Recalculation");
-
+            PatchBinCopy(ppfFile, Path.Combine(randomPath, track1FileName), true);
             frmMain.UpdateRandomizeStatus(100, "Game randomized.");
             return true;
         }
 
-        public static void PatchBinCopy(string ppfFile, string baseBinPath)
+        public static void PatchBinCopy(string ppfFile, string baseBinPath, bool skin = false)
         {
-            string track1Path = GetConfigValue("Track1Path");
-            File.Copy(track1Path, baseBinPath, true);
-
-            // Randomization Process
-            ExecuteCommand($"\"applyppf3_vc.exe\" a \"{baseBinPath}\" \"{ppfFile}\"", "PPF Patching");
-            ExecuteCommand($"\"error_recalc.exe\" \"{baseBinPath}\" \"{ppfFile}\"", "ECC Recalculation");
-        }
-
-        private static void ExecuteCommand(string command, string context)
-        {
-            // Create a new process to run the command
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-
-            Process process = new Process();
-            process.StartInfo.FileName = "cmd.exe"; // Specify the command interpreter
-            process.StartInfo.Arguments = $"/c cd {currentAppDirectory} && {command}"; // Pass the command as an argument
-            process.StartInfo.UseShellExecute = false; // Do not use the system shell to execute the command
-            process.StartInfo.RedirectStandardOutput = true; // Redirect the standard output for capturing
-            process.StartInfo.CreateNoWindow = true;
-            process.Start(); // Start the process
-
-            // Read the output of the process (if needed)
-            string output = process.StandardOutput.ReadToEnd();
-            Console.WriteLine(output);          
-
-            process.WaitForExit(); // Wait for the process to exit
-
-            // Check the exit code of the process
-            int exitCode = process.ExitCode;
-            Console.WriteLine($"Command exited with code {exitCode}");
-            if (output.Contains("error"))
-            {
-                throw new RandomizerException($"Error during process: {context}. Code: {exitCode}");
-            }
-
-            // Close the process
-            process.Close();
-        }
-
-        public async static Task DownloadLiveSplit()
-        {
-            frmDownload downloadForm = new frmDownload();
-            downloadForm.Show();
-            await Task.Run(() => DownloadLiveSplitApp(downloadForm));
-        }
-
-        public async static Task UpdateLiveSplit()
-        {
-            frmDownload downloadForm = new frmDownload();
-            downloadForm.Show();
-
-            await Task.Run(() => UpdateLiveSplitApp(downloadForm));
-        }
-
-        public static void DeleteLiveSplit()
-        {
-            string path = LauncherClient.GetConfigValue("LiveSplitPath");
-            Directory.Delete(path, true);
-            DeleteAppConfig("LiveSplitPath");
-            DeleteAppConfig("LiveSplitVersion");
-        }
-
-        public static async Task DownloadBizHawk()
-        {
-            frmDownload downloadForm = new frmDownload();
-            downloadForm.Show();
-            await Task.Run(() => DownloadBizhawkApp(downloadForm));
-        }
-
-        public async static Task UpdateBizHawk()
-        {
-            frmDownload downloadForm = new frmDownload();
-            downloadForm.Show();
-
-            await Task.Run(() => UpdateBizhawkApp(downloadForm));
-        }
-
-        public static void DeleteBizHawk()
-        {
-            LauncherClient.SetAppConfig("BizHawkConfigVersion", "2.9");
-            string path = LauncherClient.GetConfigValue("BizHawkPath");
-            Directory.Delete(path, true);
-            DeleteAppConfig("BizHawkPath");
-            DeleteAppConfig("BizHawkVersion");
-        }
-
-        public async static Task DownloadRandoTools()
-        {
-            frmDownload downloadForm = new frmDownload();
-            downloadForm.Show();
-
-            await Task.Run(() => DownloadRandoToolsApp(downloadForm));
-        }
-
-        public async static Task UpdateRandoTools()
-        {
-            frmDownload downloadForm = new frmDownload();
-            downloadForm.Show();
-
-            await Task.Run(() => UpdateRandoToolsApp(downloadForm));
-        }
-
-        public static void DeleteRandoTools()
-        {
-            string path = LauncherClient.GetConfigValue("RandoToolsPath");
-            Directory.Delete(path, true);
-            DeleteAppConfig("RandoToolsPath");
-            DeleteAppConfig("RandoToolsVersion");
-        }
-
-        public async static Task DownloadRandomizer()
-        {
-            frmDownload downloadForm = new frmDownload();
-            downloadForm.Show();
+            string temp = baseBinPath + "." + Guid.NewGuid().ToString("N");
             try
             {
-                await Task.Run(() => DownloadRandomizer(downloadForm));
+                File.Copy(GetConfigValue("Track1Path"), temp);
+                File.SetAttributes(temp, FileAttributes.Normal);
+                DiscPatch.Apply(temp, ppfFile, skin);
+                File.Move(temp, baseBinPath, true);
             }
-            catch
-            {
-                if (!downloadForm.IsDisposed) downloadForm.Close();
-                throw;
-            }
+            finally { File.Delete(temp); }
         }
 
-        public async static Task DownloadPresets()
+        private static async Task WithProgress(Action<frmDownload> install)
         {
-            frmDownload downloadForm = new frmDownload();
-            downloadForm.Show();
-
-            await Task.Run(() => DownloadPresets(downloadForm));
+            var view = new frmDownload();
+            view.Show(Dialogs.Owner);
+            try { await Task.Run(() => install(view)); }
+            finally { if (!view.IsDisposed) view.Close(); }
         }
 
-        private static void UpdateBizhawkConfig()
+        public static Task DownloadLiveSplit() => WithProgress(view =>
+            Install(view, "LiveSplit", Releases.Timer, "LiveSplit", ApplyLiveSplitSettings));
+        public static Task UpdateLiveSplit() => WithProgress(view => Install(view, "LiveSplit", Releases.Timer, "LiveSplit"));
+        public static Task DownloadBizHawk() => WithProgress(view =>
+        {
+            Install(view, "BizHawk", Releases.Emulator, "BizHawk", ApplyBizHawkSettings);
+            UpdateBizhawkConfig();
+        });
+        public static Task UpdateBizHawk() => WithProgress(view =>
+        {
+            Install(view, "BizHawk", Releases.Emulator, "BizHawk");
+            UpdateBizhawkConfig();
+            if (GetConfigValue("CoreInstalled") == "FastCore") SwapCores(true, false);
+        });
+        public static Task DownloadRandoTools() => WithProgress(view =>
+            Install(view, "RandoTools", Releases.Tools, "SotnRandoTools", ApplyRandoToolsSettings));
+        public static Task UpdateRandoTools() => WithProgress(view =>
+            Install(view, "RandoTools", Releases.Tools, "Update", ApplyRandoToolsSettings));
+        public static Task DownloadRandomizer() => WithProgress(view =>
+            Install(view, "Randomizer", Releases.Generator, "Randomizer"));
+        public static Task DownloadPresets() => WithProgress(view =>
+            Install(view, "Presets", Releases.Generator, "Presets", ApplyPresets));
+
+        public static void DeleteManagedApp(string name)
+        {
+            if (GetConfigValue("ImportedUser") != null || name is not ("LiveSplit" or "RandoTools" or "BizHawk"))
+                throw new InvalidOperationException("Only launcher-managed installations can be removed.");
+            var directory = Path.Combine(AppContext.BaseDirectory, "apps", name);
+            if (Directory.Exists(directory)) Directory.Delete(directory, true);
+            DeleteAppConfig(name + "Path");
+            DeleteAppConfig(name + "Version");
+            if (name == "BizHawk") DeleteAppConfig("BizHawkConfigVersion");
+        }
+
+        internal static void UpdateBizhawkConfig()
         {
             if (GetConfigValue("BizHawkVersion").Contains("2.10") && LauncherClient.GetConfigValue("BizHawkConfigVersion") != "2.10")
             {
                 string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                if (!Directory.Exists(Path.Combine(currentAppDirectory, "backup"))) Directory.CreateDirectory(Path.Combine(currentAppDirectory, "backup"));                
+                if (!Directory.Exists(Path.Combine(currentAppDirectory, "backup"))) Directory.CreateDirectory(Path.Combine(currentAppDirectory, "backup"));
                 string bizHawkDirectory = GetConfigValue("BizHawkPath");
                 string configPath = Path.Combine(bizHawkDirectory, "config.ini");
                 File.Copy(configPath, Path.Combine(currentAppDirectory, "backup", "old-config.ini"), true);
@@ -374,8 +227,8 @@ namespace SotNRandomizerLauncher
                 File.WriteAllText(configPath, jsonObj.ToString(Formatting.Indented));
                 UpdateCores("2.10");
                 LauncherClient.SetAppConfig("BizHawkConfigVersion", "2.10");
-                SwapCores(true, false);                
-            }            
+                SwapCores(true, false);
+            }
         }
 
         public static void SetBizHawkLastRom()
@@ -383,14 +236,17 @@ namespace SotNRandomizerLauncher
             string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
             string cuePath = GetConfigValue("CuePath");
             string randomPath = Path.Combine(currentAppDirectory, "files", "randomized", Path.GetFileName(cuePath));
-            randomPath = randomPath.Replace(@"\", @"\\");
+
 
             string bizHawkDirectory = GetConfigValue("BizHawkPath");
             string configPath = Path.Combine(bizHawkDirectory, "config.ini");
             string json = File.ReadAllText(configPath);
             JObject jsonObj = JObject.Parse(json);
             jsonObj["RecentRoms"]["recentlist"] = new JArray { randomPath };
-            jsonObj["AutoLoad"] = true;
+            jsonObj["RecentRoms"]["AutoLoad"] = true;
+            string recent = (string)jsonObj["RecentLua"]?["recentlist"]?.First;
+            if (Path.GetFileName(recent) == "PSX-Autosplitter.lua")
+                jsonObj["RecentLua"]["AutoLoad"] = false; // Passed explicitly when LiveSplit is enabled.
             File.WriteAllText(configPath, jsonObj.ToString(Formatting.Indented));
         }
 
@@ -410,33 +266,19 @@ namespace SotNRandomizerLauncher
         {
             try
             {
-                string version = LauncherClient.GetConfigValue("BizHawkConfigVersion");
-                string bizHawkDirectory = GetConfigValue("BizHawkPath");
-                string oldCorePath = Path.Combine(bizHawkDirectory, "dll", "shock.wbx.zst");
-                File.Delete(oldCorePath);
-                if (toFastCore)
-                {                    
-                    string newCorePath = Path.Combine(bizHawkDirectory, "dll", $"{version}.fast-core.zst");
-                    string newCoreTempFile = Path.Combine(bizHawkDirectory, "dll", "shock.wbx.zst");
-                    
-                    File.Copy(newCorePath, newCoreTempFile, true);
-                    SetAppConfig("CoreInstalled", "FastCore");
-                }
-                else
-                {
-                    string newCorePath = Path.Combine(bizHawkDirectory, "dll", $"{version}.classic-core.zst");
-                    string newCoreTempFile = Path.Combine(bizHawkDirectory, "dll", "shock.wbx.zst");
-
-                    File.Copy(newCorePath, newCoreTempFile, true);
-                    SetAppConfig("CoreInstalled", "ClassicCore");
-                }
-                
+                string directory = Path.Combine(GetConfigValue("BizHawkPath"), "dll");
+                string variant = toFastCore ? "fast" : "classic";
+                string source = Path.Combine(directory, "2.10." + variant + "-core.zst");
+                if (!File.Exists(source)) UpdateCores("2.10");
+                File.Copy(source, Path.Combine(directory, "shock.wbx.zst"), true);
+                SetAppConfig("CoreInstalled", toFastCore ? "FastCore" : "ClassicCore");
                 if(showMessage) MessageBox.Show("Core changed succesfully!", "Core Swap", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }catch(Exception ex)
             {
+                if (!showMessage) throw;
                 MessageBox.Show($"Error swapping core: {ex.Message}", "Core Swap Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            
+
         }
 
 
@@ -451,21 +293,17 @@ namespace SotNRandomizerLauncher
             File.Copy(Path.Combine(currentAppDirectory, "baseFiles", "Castlevania Symphony of the Night.lss"), lssTargetPath, true);
             File.Copy(Path.Combine(currentAppDirectory, "baseFiles", "LiveSplitLayout.lsl"), lslTargetPath, true);
             File.Copy(Path.Combine(currentAppDirectory, "baseFiles", "settings.cfg"), cfgTargetPath, true);
-            ModifyConfigFile(
-                cfgTargetPath,
-                "SplitsFile",
-                $"<SplitsFile gameName=\"Castlevania: Symphony of the Night\" categoryName=\"\" lastTimingMethod=\"RealTime\" lastHotkeyProfile=\"Default\">{lssTargetPath}</SplitsFile>"
-            );
-            ModifyConfigFile(
-                cfgTargetPath,
-                "LayoutPath",
-                $"<LayoutPath>{lslTargetPath}</LayoutPath>"
-            );
+            var doc = System.Xml.Linq.XDocument.Load(cfgTargetPath);
+            doc.Descendants("SplitsFile").First().Value = OperatingSystem.IsWindows() ? lssTargetPath : Path.GetFileName(lssTargetPath);
+            doc.Descendants("LayoutPath").First().Value = OperatingSystem.IsWindows() ? lslTargetPath : Path.GetFileName(lslTargetPath);
+            doc.Save(cfgTargetPath);
             return true;
         }
 
         public static void StoreCores(string currentAppDirectory, string targetDirectory)
         {
+            UpdateCores("2.10");
+            SetAppConfig("BizHawkConfigVersion", "2.10");
             string nymashockCorePath = Path.Combine(targetDirectory, "dll", "nymashock.wbx.zst");
             string nymafastCorePath = Path.Combine(targetDirectory, "dll", "nymafast.wbx");
             File.Copy(Path.Combine(currentAppDirectory, "baseFiles", "nymashock.wbx.zst"), nymashockCorePath, true);
@@ -479,7 +317,7 @@ namespace SotNRandomizerLauncher
             File.Copy(Path.Combine(currentAppDirectory, "baseFiles", "nymafast-comp.wbx"), nymafastCorePath, true);
         }
 
-        private static bool ApplyBizHawkSettings(string targetDirectory)
+        internal static bool ApplyBizHawkSettings(string targetDirectory)
         {
             // Apply base files and settings
             string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
@@ -495,21 +333,22 @@ namespace SotNRandomizerLauncher
             File.Copy(Path.Combine(currentAppDirectory, "baseFiles", "PSX-Autosplitter.lua"), autosplitterTargetPath, true);
             string cuePath = GetConfigValue("CuePath");
             string randomPath = Path.Combine(currentAppDirectory, "files", "randomized", Path.GetFileName(cuePath));
-            randomPath = randomPath.Replace(@"\", @"\\");
-            autosplitterTargetPath = autosplitterTargetPath.Replace(@"\", @"\\");
-            ModifyConfigFile(
-                cfgTargetPath,
-                "OpenRom",
-                $"      \"*OpenRom*{randomPath}\""
-            );
-            ModifyConfigFile(
-                cfgTargetPath,
-                "LUASCRIPTEDIT",
-                $"      \"{autosplitterTargetPath}\""
-            );
+
+            var config = JObject.Parse(File.ReadAllText(cfgTargetPath));
+            config["RecentRoms"]["recentlist"] = new JArray(randomPath);
+            config["RecentLua"]["recentlist"] = new JArray(autosplitterTargetPath);
+            if (config["PathEntries"] != null) config["PathEntries"]["LastRomPath"] = Path.GetDirectoryName(randomPath);
+            if (OperatingSystem.IsLinux())
+            {
+                // Allow Mono to choose the supported display, sound and input backends.
+                config.Remove("DispMethod");
+                config.Remove("SoundOutputMethod");
+                config.Remove("HostInputMethod");
+                config["RecentLua"]["AutoLoad"] = false;
+            }
+            File.WriteAllText(cfgTargetPath, config.ToString());
             // Install BIOS
-            Configuration configs = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-            string biosPath = configs.AppSettings.Settings["BiosPath"].Value;
+            string biosPath = GetConfigValue("BiosPath");
             if(!Directory.Exists(Path.Combine(targetDirectory, "Firmware"))){
                 Directory.CreateDirectory(Path.Combine(targetDirectory, "Firmware"));
             }
@@ -520,24 +359,26 @@ namespace SotNRandomizerLauncher
 
         private static bool ApplyRandoToolsSettings(string targetDirectory)
         {
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-            string bizHawkDirectory = Path.Combine(currentAppDirectory, "apps", "BizHawk");
-            if (GetConfigValue("RandoToolsPath") != null) // If this is true, then it is an update.
-            {
-                bizHawkDirectory = Path.Combine(bizHawkDirectory, "ExternalTools");
-                // Now we should delete the old "ExternalTools" folder from the source directory.
-                string externalPath = Path.Combine(targetDirectory, "ExternalTools");
-                if (Directory.Exists(externalPath)) Directory.Delete(externalPath, true);
-            }
-
-            CopyDirectory(targetDirectory, bizHawkDirectory);
+            string emulator = GetConfigValue("BizHawkPath");
+            string tools = Path.Combine(emulator, "ExternalTools");
+            var full = Path.Combine(targetDirectory, "ExternalTools");
+            CopyDirectory(Directory.Exists(full) ? full : targetDirectory, tools);
+            if (OperatingSystem.IsLinux()) InstallMonoDependencies(emulator);
             return true;
+        }
+
+        internal static void InstallMonoDependencies(string emulator)
+        {
+            string tools = Path.Combine(emulator, "ExternalTools");
+            string libraries = Path.Combine(tools, "SotnRandoTools", "dll");
+            if (!Directory.Exists(libraries)) return;
+            CopyDirectory(libraries, tools);
+            CopyDirectory(libraries, Path.Combine(emulator, "dll"));
         }
 
         private static bool ApplyPresets(string targetDirectory)
         {
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-            string bizHawkDirectory = Path.Combine(currentAppDirectory, "apps", "BizHawk");
+            string bizHawkDirectory = GetConfigValue("BizHawkPath");
             string presetsPath = Path.Combine(bizHawkDirectory, "ExternalTools", "SotnRandoTools", "Presets");
             CopyDirectory(targetDirectory, presetsPath);
             return true;
@@ -545,9 +386,9 @@ namespace SotNRandomizerLauncher
         #endregion
 
         public static void CheckForPresetUpdates()
-        {            
+        {
             // Checks for the latest preset updates, with the option for imported users to ignore the update until next release.
-            string latestPresetsVersion = LauncherClient.GetLatestVersion("LuciaRolon/CompiledRandomizer");
+            string latestPresetsVersion = LauncherClient.GetLatestVersion(Releases.Generator);
             bool importedUser = LauncherClient.GetConfigValue("ImportedUser") != null;
             if (importedUser && LauncherClient.GetConfigValue("PresetsIgnoredVersion") == latestPresetsVersion) return;
 
@@ -568,7 +409,8 @@ namespace SotNRandomizerLauncher
 
         public async static void RunPresetUpdates()
         {
-            await LauncherClient.DownloadPresets();
+            try { await LauncherClient.DownloadPresets(); }
+            catch (Exception e) { MessageBox.Show(e.Message, "Preset update failed"); }
         }
 
         public static async Task CreateBingosyncRoom(Action<BingoData> bingoNotifier, string password = null)
@@ -578,7 +420,7 @@ namespace SotNRandomizerLauncher
                 handler.CookieContainer = new System.Net.CookieContainer();
                 using (HttpClient client = new HttpClient(handler))
                 {
-                    // Step 1: Set up headers                    
+                    // Step 1: Set up headers
                     client.DefaultRequestHeaders.Add("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/png,image/svg+xml,*/*;q=0.8");
                     client.DefaultRequestHeaders.Add("Accept-Language", "es-AR,es;q=0.8,en-US;q=0.5,en;q=0.3");
                     client.DefaultRequestHeaders.Add("Referer", "https://bingosync.com/");
@@ -723,126 +565,53 @@ namespace SotNRandomizerLauncher
         #region DownloadWorkers
 
 
-        private static void UpdateLiveSplitApp(object obj)
+        private static void Install(frmDownload progress, string app, string project, string prefix,
+            Func<string, bool> configure = null)
         {
-            frmDownload downloadForm = (frmDownload)obj;
-            BaseUpdateApp(downloadForm, "LiveSplit", "LiveSplit/LiveSplit", "LiveSplit");
-        }
-
-        private static void DownloadLiveSplitApp(object obj)
-        {
-            frmDownload downloadForm = (frmDownload)obj;            
-            BaseDownloadApp(downloadForm, "LiveSplit", "LiveSplit/LiveSplit", "LiveSplit", ApplyLiveSplitSettings);
-        }
-
-        private static void UpdateBizhawkApp(object obj)
-        {
-            frmDownload downloadForm = (frmDownload)obj;
-            BaseUpdateApp(downloadForm, "BizHawk", "TASEmulators/BizHawk", "win");
-            UpdateBizhawkConfig();
-        }
-
-        private static void DownloadBizhawkApp(object obj)
-        {
-            frmDownload downloadForm = (frmDownload)obj;
-            BaseDownloadApp(downloadForm, "BizHawk", "TASEmulators/BizHawk", "win", ApplyBizHawkSettings);
-            UpdateBizhawkConfig();
-        }
-
-        private static void DownloadRandoToolsApp(object obj)
-        {
-            frmDownload downloadForm = (frmDownload)obj;
-            BaseDownloadApp(downloadForm, "RandoTools", "crazy4blades/SotnRandoTools", "SotnRandoTools", ApplyRandoToolsSettings);
-        }
-
-        private static void UpdateRandoToolsApp(object obj)
-        {
-            frmDownload downloadForm = (frmDownload)obj;
-            BaseDownloadApp(downloadForm, "RandoTools", "crazy4blades/SotnRandoTools", "Update", ApplyRandoToolsSettings);
-        }
-
-        private static void DownloadRandomizer(object obj)
-        {
-            frmDownload downloadForm = (frmDownload)obj;
-            string targetDirectory = BaseUpdateApp(downloadForm, "Randomizer", "LuciaRolon/CompiledRandomizer", "Randomizer", true);
-            LauncherClient.SetAppConfig($"RandomizerPath", targetDirectory);
-        }
-
-        private static void DownloadPresets(object obj)
-        {
-            frmDownload downloadForm = (frmDownload)obj;
-            BaseDownloadApp(downloadForm, "Presets", "LuciaRolon/CompiledRandomizer", "Presets", ApplyPresets);
-        }
-
-
-        private static string BaseUpdateApp(frmDownload downloadForm, string appName, string project, string expectedFile)
-        {
-            downloadForm.UpdateDownload(0, $"Fetching latest {appName} version...");
-            // Get the download URL of the latest LiveSplit release
-            DownloadData downloadData = FetchLatest(project, expectedFile, appName);
-            string downloadUrl = downloadData.downloadUrl;
-            Console.WriteLine(downloadUrl);
-            string releaseVersion = downloadData.releaseVersion;
-
-            // Download the app
-            downloadForm.UpdateDownload(5, $"Downloading {appName}...");
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-            string zipFilePath = Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip");
-            DownloadFile(downloadUrl, zipFilePath);
-
-            // Extract the app into the corresponding folder
-            downloadForm.UpdateDownload(60, $"Installing {appName}...");
-            string targetDirectory = Path.Combine(currentAppDirectory, "apps", appName);
-            Directory.CreateDirectory(targetDirectory);
-            ExtractZipWithOverwrite(zipFilePath, targetDirectory);
-            //ZipFile.ExtractToDirectory(zipFilePath, targetDirectory);
-            File.Delete(zipFilePath);
-
-            downloadForm.UpdateDownload(100, "Download Complete!");
-            LauncherClient.SetAppConfig($"{appName}Version", releaseVersion);
-            return targetDirectory;
-        }
-
-        private static string BaseUpdateApp(frmDownload downloadForm, string appName, string project, string expectedFile, bool cleanDownload)
-        {
-            downloadForm.UpdateDownload(0, $"Fetching latest {appName} version...");
-            // Get the download URL of the latest LiveSplit release
-            DownloadData downloadData = FetchLatest(project, expectedFile, appName);
-            string downloadUrl = downloadData.downloadUrl;
-            Console.WriteLine(downloadUrl);
-            string releaseVersion = downloadData.releaseVersion;
-
-            // Download the app
-            downloadForm.UpdateDownload(5, $"Downloading {appName}...");
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-            string zipFilePath = Path.Combine(currentAppDirectory, $"{appName.ToLower()}_latest.zip");
-            DownloadFile(downloadUrl, zipFilePath);
-
-            // Extract the app into the corresponding folder
-            downloadForm.UpdateDownload(60, $"Installing {appName}...");
-            string targetDirectory = Path.Combine(currentAppDirectory, "apps", appName);
-            if (cleanDownload && Directory.Exists(targetDirectory))
+            progress.UpdateDownload(0, $"Fetching latest {app} version...");
+            var url = Releases.Asset(project, prefix);
+            string apps = Path.Combine(AppContext.BaseDirectory, "apps");
+            Directory.CreateDirectory(apps);
+            string target = Path.Combine(apps, app);
+            string archive = Path.Combine(apps, Guid.NewGuid().ToString("N") + (url?.EndsWith(".tar.gz") == true ? ".tar.gz" : ".zip"));
+            string stage = archive + ".unpacked";
+            try
             {
-                Directory.Delete(targetDirectory, true);
+                progress.UpdateDownload(5, $"Downloading {app}...");
+                DownloadFile(url, archive);
+                progress.UpdateDownload(60, $"Installing {app}...");
+                Releases.Extract(archive, stage, app);
+                if (app == "Randomizer" && !File.Exists(Path.Combine(stage, "Randomizer", Platform.GeneratorName)))
+                    throw new InvalidDataException("The release is missing the randomizer for this platform.");
+                if (app == "BizHawk" && !File.Exists(Path.Combine(stage, Platform.EmulatorName)))
+                    throw new InvalidDataException("The release is missing BizHawk for this platform.");
+                if (app is "RandoTools" or "Presets" or "Randomizer" && Directory.Exists(target))
+                    Directory.Delete(target, true);
+                if (Directory.Exists(target)) CopyDirectory(stage, target);
+                else Directory.Move(stage, target);
+                progress.UpdateDownload(80, "Applying base Settings...");
+                configure?.Invoke(target);
+                SetAppConfig(new Dictionary<string, string>
+                {
+                    [app + "Path"] = target, [app + "Version"] = Releases.Version(project)
+                });
+                progress.UpdateDownload(100, "Download Complete!");
             }
-            Directory.CreateDirectory(targetDirectory);
-            ExtractZipWithOverwrite(zipFilePath, targetDirectory);
-            //ZipFile.ExtractToDirectory(zipFilePath, targetDirectory);
-            File.Delete(zipFilePath);
-
-            downloadForm.UpdateDownload(100, "Download Complete!");
-            LauncherClient.SetAppConfig($"{appName}Version", releaseVersion);
-            return targetDirectory;
+            finally
+            {
+                File.Delete(archive);
+                if (Directory.Exists(stage)) Directory.Delete(stage, true);
+            }
         }
 
-        private static void DownloadFile(string downloadUrl, string destinationPath)
+        internal static void DownloadFile(string downloadUrl, string destinationPath)
         {
             if (string.IsNullOrWhiteSpace(downloadUrl))
             {
                 throw new InvalidOperationException("The latest release does not contain a valid download URL.");
             }
 
-            using (HttpClient client = new HttpClient())
+            using (HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(6) })
             {
                 // Release assets can be large; avoid the default 100 second HttpClient timeout.
                 client.Timeout = TimeSpan.FromMinutes(10);
@@ -859,177 +628,30 @@ namespace SotNRandomizerLauncher
             }
         }
 
-        private static void BaseDownloadApp(frmDownload downloadForm, string appName, string project, string expectedFile, Func<string, bool> configOperation)
-        {
-            // Download the app
-            string targetDirectory = BaseUpdateApp(downloadForm, appName, project, expectedFile);
-            downloadForm.UpdateDownload(80, "Applying base Settings...");
-            // Then apply base settings
-            configOperation(targetDirectory);
-            LauncherClient.SetAppConfig($"{appName}Path", targetDirectory);
-
-            downloadForm.UpdateDownload(100, "Download Complete!");
-        }
-
-        private static DownloadData FetchLatest(string project, string expectedFile, string appName)
-        {
-            // Bizhawk: TASEmulators/BizHawk
-            // LiveSplit: LiveSplit/LiveSplit
-            // RandoTools: TalicZealot/SotnRandoTools
-            string apiUrl = $"{GetAPIUrl()}/latest/{project}";
-            string downloadUrl = "";
-            string releaseVersion = "";
-
-            using (HttpClient client = new HttpClient())
-            {
-                HttpResponseMessage response = client.GetAsync(apiUrl).Result;
-                if (response.IsSuccessStatusCode)
-                {
-                    string jsonString = response.Content.ReadAsStringAsync().Result;
-                    // Parse jsonString to get the latest release information
-                    // For simplicity, let's assume it's JSON and deserialize it
-                    dynamic release = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonString);
-                    releaseVersion = release.name;                    
-                    
-                    foreach(var asset in release.assets)
-                    {
-                        string assetName = asset.name;
-                        if (assetName.Contains(expectedFile) && !assetName.Contains("Linux"))
-                        {
-                            downloadUrl = asset.browser_download_url;
-                            break;
-                        }
-                    }
-                }
-            }
-            return new DownloadData(downloadUrl, releaseVersion);
-        }
-
         public static dynamic CallDataAPI(string path)
-        {            
-            string apiUrl = $"{GetAPIUrl()}/{path}";
-
-            using (HttpClient client = new HttpClient())
-            {
-                HttpResponseMessage response = client.GetAsync(apiUrl).Result;
-                if (response.IsSuccessStatusCode)
-                {
-                    string jsonString = response.Content.ReadAsStringAsync().Result;
-                    dynamic result = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonString);
-                    return result;
-                }
-            }
-
-            return null;
-        }
-
-        public static string GetLatestVersion(string project)
         {
-            // Bizhawk: TASEmulators/BizHawk
-            // LiveSplit: LiveSplit/LiveSplit
-            // RandoTools: TalicZealot/SotnRandoTools
-            string apiUrl = $"{GetAPIUrl()}/latest/{project}";
-            string releaseVersion = "";
-
-            using (HttpClient client = new HttpClient())
+            try
             {
-                HttpResponseMessage response = client.GetAsync(apiUrl).Result;
-                if (response.IsSuccessStatusCode)
-                {
-                    string jsonString = response.Content.ReadAsStringAsync().Result;
-                    dynamic release = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonString);
-                    releaseVersion = release.name;
-                    return releaseVersion;
-                }
-            }        
-            return releaseVersion;
-        }
-
-        public static VersionData GetLatestVersion(string project, bool getChangelog)
-        {
-            // Bizhawk: TASEmulators/BizHawk
-            // LiveSplit: LiveSplit/LiveSplit
-            // RandoTools: TalicZealot/SotnRandoTools
-            string apiUrl = $"{GetAPIUrl()}/latest/{project}";
-            string releaseVersion = "";
-
-            using (HttpClient client = new HttpClient())
-            {
-                HttpResponseMessage response = client.GetAsync(apiUrl).Result;
-                if (response.IsSuccessStatusCode)
-                {
-                    string jsonString = response.Content.ReadAsStringAsync().Result;
-                    dynamic release = Newtonsoft.Json.JsonConvert.DeserializeObject(jsonString);
-                    releaseVersion = release.name;
-                    string releaseChanges = release.body;
-                    return new VersionData(releaseVersion, releaseChanges);
-                }
+                using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
+                return JsonConvert.DeserializeObject(client.GetStringAsync($"{GetAPIUrl()}/{path}").GetAwaiter().GetResult());
             }
-            return new VersionData("", "");
+            catch (Exception error) when (error is HttpRequestException or TaskCanceledException or JsonException)
+            {
+                return null;
+            }
         }
 
+        public static string GetLatestVersion(string project) => Releases.Version(project);
+
+        public static VersionData GetLauncherVersion()
+        {
+            if (Releases.Asset(Releases.Launcher, Releases.LauncherAsset) == null) return new VersionData("", "");
+            return new VersionData(Releases.Version(Releases.Launcher), (string)Releases.Get(Releases.Launcher)["body"]);
+        }
         #endregion
 
         #region UtilityMethods
-        private static void ModifyConfigFile(string filePath, string modifySearch, string newLine)
-        {
-            // Read all lines from the config file
-            string[] lines = File.ReadAllLines(filePath);
-
-            // Find the line to modify
-            for (int i = 0; i < lines.Length; i++)
-            {
-                if (lines[i].Contains(modifySearch))
-                {
-                    // Modify the content of the line
-                    lines[i] = newLine;
-                    break; // Exit the loop once the line is modified
-                }
-            }
-
-            // Write the modified lines back to the config file
-            File.WriteAllLines(filePath, lines);
-        }
-
-        public static void ExtractZipWithOverwrite(string zipFilePath, string extractPath)
-        {
-            // Ensure the target directory exists
-            if (!Directory.Exists(extractPath))
-            {
-                Directory.CreateDirectory(extractPath);
-            }
-
-            // Extract the contents of the ZIP file
-            using (ZipArchive archive = ZipFile.OpenRead(zipFilePath))
-            {
-                foreach (ZipArchiveEntry entry in archive.Entries)
-                {
-                    string entryPath = Path.Combine(extractPath, entry.FullName);
-
-                    // If the entry is a directory, create it
-                    if (entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\"))
-                    {
-                        Directory.CreateDirectory(entryPath);
-                    }
-                    else
-                    {
-                        string entryDirectory = Path.GetDirectoryName(entryPath);
-                        if (!Directory.Exists(entryDirectory))
-                        {
-                            Directory.CreateDirectory(entryDirectory);
-                        }
-                        // Delete the existing file if it exists
-                        if (File.Exists(entryPath))
-                        {
-                            File.Delete(entryPath);
-                        }
-
-                        // Extract the entry
-                        entry.ExtractToFile(entryPath, true);
-                    }
-                }
-            }
-        }
+        public static void ExtractZipWithOverwrite(string archive, string target) => Releases.ExtractZip(archive, target);
 
         static void CopyDirectory(string sourceDir, string targetDir)
         {
@@ -1060,8 +682,7 @@ namespace SotNRandomizerLauncher
 
         public static bool IsInitialSetup()
         {
-            Configuration configs = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-            return configs.AppSettings.Settings["InitialSetupCheck"] == null;
+            return GetConfigValue("InitialSetupCheck") == null;
         }
 
         public async static Task InitialSetupDone()
@@ -1077,68 +698,24 @@ namespace SotNRandomizerLauncher
             LauncherClient.SetAppConfig("InitialSetupCheck", "Done");
             LauncherClient.SetAppConfig("LauncherVersion", UpdateHandler.GetCurrentVersion().ToString());
             MessageBox.Show("Setup Successful! You can now use the Randomizer Launcher.", "Setup Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            DialogResult result = MessageBox.Show("It seems this is the first time you're using the Launcher. Do you want to check our Tutorials?", "Welcome to SotN Randomizer!", MessageBoxButtons.YesNo, MessageBoxIcon.Information);            
+            DialogResult result = MessageBox.Show("It seems this is the first time you're using the Launcher. Do you want to check our Tutorials?", "Welcome to SotN Randomizer!", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
             if(result == DialogResult.Yes)
             {
                 frmTutorials frmTutorials = new frmTutorials();
-                frmTutorials.ShowDialog();
+                frmTutorials.ShowModal();
             }
         }
 
-        public static void DeleteAppConfig(string key)
-        {
-            Configuration configs = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-            configs.AppSettings.Settings.Remove(key);
-            configs.Save();
-        }
-
-        public static void SetAppConfig(string key, string value)
-        {
-            Configuration configs = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-            configs.AppSettings.Settings.Remove(key);
-            configs.AppSettings.Settings.Add(key, value);
-            configs.Save();
-        }
-
-        public static void SetAppConfig(Dictionary<string, string> configDict)
-        {
-            Configuration configs = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-            foreach (KeyValuePair<string, string> entry in configDict)
-            {
-                configs.AppSettings.Settings.Remove(entry.Key);
-                configs.AppSettings.Settings.Add(entry.Key, entry.Value);
-            }
-            configs.Save();
-        }
-
-        public static string GetConfigValue(string config)
-        {
-            Configuration configs = ConfigurationManager.OpenExeConfiguration(ConfigurationUserLevel.None);
-            if (configs.AppSettings.Settings[config] != null)
-            {
-                // Key exists, so access its value
-                string value = configs.AppSettings.Settings[config].Value;
-                return value;
-            }
-            return null;
-        }
-
-        public static string GetConfigValue(Configuration configs, string config)
-        {
-            if (configs.AppSettings.Settings[config] != null)
-            {
-                // Key exists, so access its value
-                string value = configs.AppSettings.Settings[config].Value;
-                return value;
-            }
-            return null;
-        }
+        public static void DeleteAppConfig(string key) => SetAppConfig(key, null);
+        public static void SetAppConfig(string key, string value) => SetAppConfig(new() { [key] = value });
+        public static void SetAppConfig(Dictionary<string, string> values) => Settings.Write(values);
+        public static string GetConfigValue(string key) => Settings.Read(key);
 
         public static Dictionary<string, string> LoadCurrentEvent()
         {
             string apiUrl = $"{GetAPIUrl()}/events/current";
 
-            using (HttpClient client = new HttpClient())
+            using (HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(6) })
             {
                 HttpResponseMessage response = client.GetAsync(apiUrl).Result;
                 if (response.IsSuccessStatusCode)
@@ -1162,7 +739,7 @@ namespace SotNRandomizerLauncher
         {
             string apiUrl = $"{GetAPIUrl()}/events/week_seed";
 
-            using (HttpClient client = new HttpClient())
+            using (HttpClient client = new HttpClient { Timeout = TimeSpan.FromSeconds(6) })
             {
                 HttpResponseMessage response = client.GetAsync(apiUrl).Result;
                 if (response.IsSuccessStatusCode)
@@ -1191,7 +768,7 @@ namespace SotNRandomizerLauncher
             }catch(Exception)
             {
                 return;
-            }            
+            }
         }
         #endregion
     }

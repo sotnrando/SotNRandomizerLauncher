@@ -1,20 +1,17 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Configuration;
 using System.Data;
 using System.Diagnostics;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class frmMain : Form
+    public partial class frmMain : LauncherWindow
     {
         string ppfFile;
         string seedUrl;
@@ -34,59 +31,55 @@ namespace SotNRandomizerLauncher
             InitializeComponent();
             var matchButton = new Button
             {
-                Text = "Matchmaking", Location = new Point(14, 109), Size = button1.Size,
-                ForeColor = button1.ForeColor, Font = button1.Font, UseVisualStyleBackColor = true
+                Text = "Matchmaking", Width = button1.Width, Height = button1.Height,
+                Foreground = button1.Foreground, FontSize = button1.FontSize, FontWeight = button1.FontWeight
             };
+            matchButton.Place(14, 109);
             matchButton.Click += (s, e) => ShowMatchmaking();
-            grpOptions.Controls.Add(matchButton);
+            grpOptions.Children.Add(matchButton);
             var alerts = new RaceAlerts(this);
-            matchmaking = new OnlineRaces(demo, alerts) { Visible = false };
+            matchmaking = new OnlineRaces(demo, alerts) { IsVisible = false };
             matchmaking.HomeRequested += (s, e) => ShowHome();
-            Controls.Add(matchmaking);
-            var pageSize = ClientSize;
-            Controls.Add(alerts);
-            // Windows restores the previous bounds after a minimize, even if the
-            // queue changed in the meantime. Reconcile them on restore as well.
-            void LayoutAlerts(object sender, EventArgs args)
+            Children.Add(matchmaking);
+            var pageHeight = Height;
+            var positions = Children.ToDictionary(c => c, c => double.IsNaN(Canvas.GetTop(c)) ? 0 : Canvas.GetTop(c));
+            Children.Add(alerts);
+            alerts.OnChange(IsVisibleProperty, (_, _) =>
             {
-                if (Disposing || IsDisposed || WindowState == FormWindowState.Minimized) return;
-                int height = alerts.Visible ? alerts.Height : 0;
-                int offset = height - matchmaking.Top;
-                if (offset != 0)
-                    foreach (Control control in Controls)
-                        if (control != alerts) control.Top += offset;
-                if (WindowState == FormWindowState.Normal && ClientSize.Height != pageSize.Height + height)
-                    ClientSize = new Size(pageSize.Width, pageSize.Height + height);
-            }
-            alerts.VisibleChanged += LayoutAlerts;
-            Resize += LayoutAlerts;
+                double offset = alerts.IsVisible ? alerts.Height : 0;
+                foreach (var pair in positions) Canvas.SetTop(pair.Key, pair.Value + offset);
+                Height = pageHeight + offset;
+            });
+            DragDrop.SetAllowDrop(this, true);
+            AddHandler(DragDrop.DragOverEvent, frmMain_DragEnter);
+            AddHandler(DragDrop.DropEvent, frmMain_DragDrop);
+            AddHandler(DragDrop.DragLeaveEvent, frmMain_DragLeave);
             alerts.JoinRequested += async search =>
             {
                 ShowMatchmaking();
                 await matchmaking.Join(search);
             };
-            Shown += async (s, e) => await matchmaking.Start();
-            FormClosing += (s, e) =>
+            Opened += async (s, e) => await matchmaking.Start();
+            Closing += (s, e) =>
             {
                 if (showingRaces && !matchmaking.CanLeave()) e.Cancel = true;
             };
             if (online || (LauncherClient.IsInitialSetup() && LauncherClient.GetConfigValue("BizHawkPath") != null
                 && LauncherClient.GetConfigValue("CuePath") != null))
                 ShowMatchmaking();
-            else InitializeHome();
+            else Opened += (_, _) => Dispatcher.UIThread.Post(ShowHome);
         }
 
         private void ShowHome()
         {
-            if (!matchmaking.CanLeave()) return;
+            if (showingRaces && !matchmaking.CanLeave()) return;
             showingRaces = false;
             matchmaking.Hide();
-            AllowDrop = true;
-            grpOptions.Select();
+            DragDrop.SetAllowDrop(this, true);
+            btnConfigure.Focus();
             if (!homeInitialized)
             {
                 InitializeHome();
-                frmMain_Load(this, EventArgs.Empty);
                 frmMain_Activated(this, EventArgs.Empty);
             }
         }
@@ -94,10 +87,10 @@ namespace SotNRandomizerLauncher
         private void ShowMatchmaking()
         {
             showingRaces = true;
-            AllowDrop = false;
+            DragDrop.SetAllowDrop(this, false);
             matchmaking.Show();
-            matchmaking.BringToFront();
-            matchmaking.Select();
+            matchmaking.ZIndex = 1;
+            matchmaking.Focus();
         }
 
         private void InitializeHome()
@@ -108,13 +101,13 @@ namespace SotNRandomizerLauncher
             if (lastSeed != null)
             {
                 lblPlayLastSeed.Text = $"Play Last Seed: \n{lastSeed}";
-                btnPlay.Enabled = true;
+                btnPlay.IsEnabled = true;
             }
             else
             {
                 lblPlayLastSeed.Hide();
-                btnPlay.Enabled = false;
-            }            
+                btnPlay.IsEnabled = false;
+            }
             bool importedUser = LauncherClient.GetConfigValue("ImportedUser") != null;
             if (importedUser)
             {
@@ -122,27 +115,34 @@ namespace SotNRandomizerLauncher
             }
             else
             {
-                NormalVisuals();                           
-            }
-            if (!LauncherClient.IsInitialSetup())
-            {
-                isOfflineMode = !LauncherClient.HasInternetConnection();
-                if(isOfflineMode) lblOfflineMode.Show();
-                try
-                {
-                    UpdateHandler.UpdateLauncher();
-                    if (this.isOfflineMode) return;
-                    if (!importedUser) CheckForUpdates();                               
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Error reaching latest version: {ex.Message}. Check your internet connection.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    return;
-                }                
+                NormalVisuals();
             }
             LoadSeasonalVisuals();
-            LoadEvents();
             LoadDefaultVariables();
+            if (!LauncherClient.IsInitialSetup()) UpdateHandler.UpdateLauncher();
+        }
+
+        private async Task CheckServices()
+        {
+            isOfflineMode = !await Task.Run(LauncherClient.HasInternetConnection);
+            if (IsDisposed) return;
+            lblOfflineMode.IsVisible = isOfflineMode;
+            if (isOfflineMode) return;
+            _ = LoadEvents();
+            try
+            {
+                var latest = await Task.Run(LauncherClient.GetLauncherVersion);
+                if (IsDisposed) return;
+                if (!showingRaces) CheckForLauncherUpdates(latest);
+                if (LauncherClient.GetConfigValue("ImportedUser") == null)
+                {
+                    await Task.WhenAll(new[] { Releases.Emulator, Releases.Timer, Releases.Tools }
+                        .Select(project => Task.Run(() => Releases.Get(project))));
+                    if (!IsDisposed) CheckForUpdates();
+                }
+                if (!IsDisposed) LauncherClient.CheckForPresetUpdates();
+            }
+            catch (Exception ex) { if (!IsDisposed) ToolTip.SetTip(lblVersion, ex.Message); }
         }
 
         void LoadDefaultVariables()
@@ -157,20 +157,15 @@ namespace SotNRandomizerLauncher
             {
                 Random random = new Random();
                 int prideImageNumber = random.Next(10) + 1;
-                object resource = Properties.Resources.ResourceManager.GetObject($"pride-flag-{prideImageNumber.ToString()}");
-                if(resource is Image image)
-                {
-                    btnPlay.BackgroundImage = image;
-                    btnPlay.BackgroundImageLayout = ImageLayout.Stretch;
-                }
+                var ext = prideImageNumber < 9 ? "jpg" : "png";
+                btnPlay.Background = new ImageBrush(Artwork.Get($"pride-flag-{prideImageNumber}.{ext}")) { Stretch = Stretch.Fill };
             }
         }
 
-        void CheckForLauncherUpdates()
+        void CheckForLauncherUpdates(VersionData versionData)
         {
-            VersionData versionData = LauncherClient.GetLatestVersion("LuciaRolon/SotNRandomizerLauncher", true);
             if (versionData.version == "") return;
-            if (versionData.version != launcherVersion)
+            if (Version.TryParse(versionData.version.TrimStart('v'), out var next) && next > Version.Parse(launcherVersion.TrimStart('v')))
             {
                 DialogResult result = MessageBox.Show("A new Launcher version is available for download. Want to download the latest update?", "Launcher Version Available", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (result == DialogResult.Yes)
@@ -180,58 +175,59 @@ namespace SotNRandomizerLauncher
             }
             else
             {
-                toolTip.SetToolTip(lblVersion, versionData.changelog);
+                ToolTip.SetTip(lblVersion, versionData.changelog);
             }
         }
 
-        public static void OpenAutoUpdater()
+        private async void OpenAutoUpdater()
         {
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-            string launcherPath = Path.Combine(currentAppDirectory, "LauncherUpdater.exe");
-            Process.Start(launcherPath);
-            Application.Exit();
+            try { await SelfUpdate.Start(); }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Launcher update failed"); }
         }
 
-        void LoadEvents()
+        async Task LoadEvents()
         {
             try
             {
-                Dictionary<string, string> eventDict = LauncherClient.LoadCurrentEvent();
-                lblNextEvent.Text = $"Next Event: {eventDict["EventTitle"]}";
-                lblEventSubtext.Text = eventDict["EventSubtitle"];
-
-                Dictionary<string, string> seedDict = LauncherClient.LoadSeedOfTheWeek();
-                lblWeekSeed.Text = seedDict["PresetName"];
-                seedUrl = seedDict["SeedURL"];
+                var current = await Task.Run(LauncherClient.LoadCurrentEvent);
+                if (current != null)
+                {
+                    lblNextEvent.Text = $"Next Event: {current["EventTitle"]}";
+                    lblEventSubtext.Text = current["EventSubtitle"];
+                }
+                var weekly = await Task.Run(LauncherClient.LoadSeedOfTheWeek);
+                if (weekly != null)
+                {
+                    lblWeekSeed.Text = weekly["PresetName"];
+                    seedUrl = weekly["SeedURL"];
+                }
             }
-            catch (Exception ex)
-            {
-                MessageBox.Show($"Error obtaining current events: {ex.Message}. Check your internet connection.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            catch (Exception ex) { ToolTip.SetTip(grpNews, ex.Message); }
         }
 
         void CheckForUpdates()
-        {            
-            if (LauncherClient.GetLatestVersion("TASEmulators/BizHawk") != LauncherClient.GetConfigValue("BizHawkVersion"))
+        {
+            if (Version.TryParse(LauncherClient.GetConfigValue("BizHawkVersion")?.TrimStart('v'), out var installed)
+                && installed < Version.Parse(LauncherClient.GetLatestVersion(Releases.Emulator)))
             {
-                pbBizhawk.Image = Properties.Resources.x_update;
-                btnUpdateBizhawk.Enabled = true;
-                btnUpdateBizhawk.Text = "Update";                
+                pbBizhawk.Image = Artwork.Get("x_update.png");
+                btnUpdateBizhawk.IsEnabled = true;
+                btnUpdateBizhawk.Text = "Update";
             }
-            if (LauncherClient.GetLatestVersion("LiveSplit/LiveSplit") != LauncherClient.GetConfigValue("LiveSplitVersion"))
+            if (LauncherClient.GetLatestVersion(Releases.Timer) != LauncherClient.GetConfigValue("LiveSplitVersion"))
             {
-                pbLiveSplit.Image = Properties.Resources.x_update;
-                btnUpdateLiveSplit.Enabled = true;
+                pbLiveSplit.Image = Artwork.Get("x_update.png");
+                btnUpdateLiveSplit.IsEnabled = true;
                 btnUpdateLiveSplit.Text = "Update";
-            }            
-            if (LauncherClient.GetLatestVersion("crazy4blades/SotnRandoTools") != LauncherClient.GetConfigValue("RandoToolsVersion"))
+            }
+            if (LauncherClient.GetLatestVersion(Releases.Tools) != LauncherClient.GetConfigValue("RandoToolsVersion"))
             {
-                pbRandoTools.Image = Properties.Resources.x_update;
-                btnUpdateRandoTools.Enabled = true;
+                pbRandoTools.Image = Artwork.Get("x_update.png");
+                btnUpdateRandoTools.IsEnabled = true;
                 btnUpdateRandoTools.Text = "Update";
-            }                     
+            }
         }
-        
+
 
         void NormalVisuals()
         {
@@ -242,9 +238,9 @@ namespace SotNRandomizerLauncher
 
         void ImportedVisuals()
         {
-            pbRandoTools.Image = Properties.Resources.min_icon;
-            pbBizhawk.Image = Properties.Resources.min_icon;
-            pbLiveSplit.Image = Properties.Resources.min_icon;
+            pbRandoTools.Image = Artwork.Get("min_icon.png");
+            pbBizhawk.Image = Artwork.Get("min_icon.png");
+            pbLiveSplit.Image = Artwork.Get("min_icon.png");
             lblRandoTools.Text = "SotN Rando Tools";
             lblBizhawk.Text = "BizHawk";
             lblLivesplit.Text = "LiveSplit";
@@ -255,19 +251,20 @@ namespace SotNRandomizerLauncher
 
         public void UpdateRandomizeStatus(int progress, string status)
         {
-            this.Invoke(new Action(() =>
+            Dispatcher.UIThread.Invoke(new Action(() =>
             {
                 pgbRandomizing.Value = progress;
                 lblStatus.Text = status;
-            }));            
+            }));
         }
 
         private void button1_Click(object sender, EventArgs e)
         {
             frmConfigure configForm = new frmConfigure();
-            configForm.ShowDialog();
+            configForm.ShowModal();
+            frmMain_Activated(this, EventArgs.Empty);
         }
-    
+
 
         private void label1_Click(object sender, EventArgs e)
         {
@@ -276,10 +273,10 @@ namespace SotNRandomizerLauncher
 
         private void btnPpfFile_Click(object sender, EventArgs e)
         {
-            string ppfFileChosen = LauncherClient.RequestFile("Select your Randomizer Seed file (.ppf)", "ppf");            
+            string ppfFileChosen = LauncherClient.RequestFile("Select your Randomizer Seed file (.ppf)", "ppf");
             if(ppfFileChosen == "") return;
             LauncherClient.SetAppConfig("LastPPFFilePath", ppfFileChosen);
-            SetPPF(ppfFileChosen);            
+            SetPPF(ppfFileChosen);
         }
 
         void SetPPF(string ppfFile)
@@ -292,7 +289,7 @@ namespace SotNRandomizerLauncher
             string ppfFileName = Path.GetFileName(ppfFile).Split('.')[0];
             this.ppfFile = ppfFile;
             lblSelectedSeed.Text = $"Seed Selected: {ppfFileName}";
-            RandomizeGame();            
+            RandomizeGame();
         }
 
         private void btnRandomize_Click(object sender, EventArgs e)
@@ -304,14 +301,14 @@ namespace SotNRandomizerLauncher
         {
             try
             {
-                btnPlay.Enabled = false;
+                btnPlay.IsEnabled = false;
                 lblPlayLastSeed.Hide();
                 lblStatus.Text = "Randomizing Game...";
                 await LauncherClient.AsyncRandomizeGame(ppfFile, this);
                 string ppfFileName = Path.GetFileName(ppfFile).Split('.')[0];
-                LauncherClient.SetAppConfig("LastSeed", ppfFileName);                
-                btnPlay.Enabled = true;
-                btnPlay.BackColor = Color.PaleGreen;
+                LauncherClient.SetAppConfig("LastSeed", ppfFileName);
+                btnPlay.IsEnabled = true;
+                btnPlay.Background = Brushes.PaleGreen;
                 if (LauncherClient.GetConfigValue("AreaRandoEnabled") == "Yes") {
                     OpenAreaRandoTool();
                     LauncherClient.SetAppConfig("LastAreaRandoSeed", ppfFileName);
@@ -325,45 +322,74 @@ namespace SotNRandomizerLauncher
             }
         }
 
-        void OpenAreaRandoTool()
+        void OpenAreaRandoTool() => Process.Start(Platform.WindowsTool(LauncherClient.GetConfigValue("AreaRandoPath"), "SOTN_AR.exe"))?.Dispose();
+        void OpenMapTrackerTool() => Process.Start(Platform.WindowsTool(LauncherClient.GetConfigValue("MapTrackerPath"), "SOTN_AR_MAPPER.exe"))?.Dispose();
+
+        private async Task LaunchBizhawk(bool imported)
         {
-            string appPath = LauncherClient.GetConfigValue("AreaRandoPath");
-            Process process = new Process();
-            process.StartInfo.FileName = Path.Combine(appPath, "SOTN_AR.exe");
-            process.StartInfo.CreateNoWindow = true;
-            process.StartInfo.WorkingDirectory = appPath;
-            process.Start(); // Start the Area Rando Tool process
+            string directory = LauncherClient.GetConfigValue("BizHawkPath");
+            var args = new List<string>();
+            if (LauncherClient.GetConfigValue("OpenRandoToolsEnabled") == "Yes")
+                args.Add("--open-ext-tool-dll=SotnRandoTools");
+            bool split = LauncherClient.GetConfigValue("OpenLiveSplit") != "No";
+            if (!imported)
+            {
+                // Explicit absolute paths also work after EmuHawkMono.sh changes directory.
+                if (split)
+                    args.Add("--lua=" + Path.Combine(directory, "PSX-Autosplitter.lua"));
+                args.Add(Path.Combine(AppContext.BaseDirectory, "files", "randomized", Path.GetFileName(LauncherClient.GetConfigValue("CuePath"))));
+            }
+            var info = Platform.Emulator(directory, args.ToArray());
+            AutoSplitter relay = null;
+            if (OperatingSystem.IsLinux() && split && !imported)
+            {
+                try
+                {
+                    LaunchLiveSplit();
+                    relay = new AutoSplitter(info);
+                }
+                catch (Exception error)
+                {
+                    info.ArgumentList.Remove("--lua=" + Path.Combine(directory, "PSX-Autosplitter.lua"));
+                    MessageBox.Show(error.Message, "LiveSplit unavailable");
+                }
+            }
+            GetReplaysInBizhawk(true);
+            Process emulator;
+            try { emulator = Process.Start(info); }
+            catch { relay?.Dispose(); throw; }
+            _ = MonitorEmulator(emulator, relay);
+            if (split && (OperatingSystem.IsWindows() || imported))
+            {
+                await Task.Delay(10000);
+                if (!IsDisposed) LaunchLiveSplit();
+            }
         }
 
-        void OpenMapTrackerTool()
+        private async Task MonitorEmulator(Process emulator, AutoSplitter relay)
         {
-            string appPath = LauncherClient.GetConfigValue("MapTrackerPath");
-            Process process = new Process();
-            process.StartInfo.FileName = Path.Combine(appPath, "SOTN_AR_MAPPER.exe");
-            process.StartInfo.CreateNoWindow = true;
-            process.StartInfo.WorkingDirectory = appPath;
-            process.Start(); // Start the Area Rando Map Tracker process
-        }
-
-        private void LaunchBizhawk()
-        {            
-            string appPath = LauncherClient.GetConfigValue("BizHawkPath");
-            GetReplaysInBizhawk(true);  // This will store all the current replays in a list to later check if a new replay was found.
-            Process process = new Process();
-            process.StartInfo.FileName = Path.Combine(appPath, "EmuHawk.exe");
-            process.StartInfo.CreateNoWindow = true;
-            process.StartInfo.WorkingDirectory = appPath;   
-            process.Exited += new EventHandler(BizHawk_Exited);
-            process.EnableRaisingEvents = true;
-            if (LauncherClient.GetConfigValue("OpenRandoToolsEnabled") == "Yes") process.StartInfo.Arguments = "--open-ext-tool-dll=SotnRandoTools";
-            process.Start(); // Start the BizHawk process
+            using (emulator)
+            {
+                if (relay != null)
+                {
+                    try { await relay.Forward(emulator); }
+                    catch (Exception error) { if (!IsDisposed) MessageBox.Show(error.Message, "Autosplitter"); }
+                    finally { relay.Dispose(); }
+                }
+                await emulator.WaitForExitAsync();
+                if (IsDisposed) return;
+                if (emulator.ExitCode != 0)
+                    MessageBox.Show($"BizHawk exited with code {emulator.ExitCode}. Check the installed dependencies and emulator log.", "BizHawk");
+                try { CheckForNewReplays(); }
+                catch (IOException error) { MessageBox.Show(error.Message, "Save replay"); }
+            }
         }
 
         private List<string> GetReplaysInBizhawk(bool setReplays)
         {
             string bizHawkPath = LauncherClient.GetConfigValue("BizHawkPath");
             string replaysFolder = Path.Combine(bizHawkPath, "ExternalTools", "SotnRandoTools", "Replays");
-            string[] replays = Directory.GetFiles(replaysFolder);
+            string[] replays = Directory.Exists(replaysFolder) ? Directory.GetFiles(replaysFolder) : [];
             List<string> foundReplays = new List<string>();
             foreach(string file in replays)
             {
@@ -387,68 +413,40 @@ namespace SotNRandomizerLauncher
                         int randomNumber = new Random().Next(0, 99);
                         string suggestedName = $"REPLAY-{seed}-{randomNumber}.sotnr";
                         string storePath = LauncherClient.InitiateStoreFile("Indicate where we'll store your replay file.", suggestedName, "sotnr");
-                        File.Copy(replay, storePath);
+                        if (!string.IsNullOrEmpty(storePath)) File.Copy(replay, storePath, true);
                     }
                 }
             }
         }
 
-        private void BizHawk_Exited(object sender, EventArgs e)
-        {
-            if (InvokeRequired)
-            {
-                Invoke((Action)(() =>
-                {
-                    CheckForNewReplays();
-                }));
-            }
-            else
-            {
-                CheckForNewReplays();
-            }                      
-        }
-
-        private async Task LaunchLiveSplitWithWait()
-        {
-            // Wait before running LiveSplit to prevent overlapping issues with BizHawk
-            await Task.Delay(10000);
-            if (LauncherClient.GetConfigValue("OpenLiveSplit") != "No") LaunchLiveSplit();
-            btnPlay.Enabled = true;
-        }
-
         private void LaunchLiveSplit()
         {
             if (liveSplitProcess != null && !liveSplitProcess.HasExited) return;  // This will prevent multiple LiveSplits from running.
-            string liveSplitPath = Path.Combine(LauncherClient.GetConfigValue("LiveSplitPath"), "LiveSplit.exe");
-            liveSplitProcess = Process.Start(liveSplitPath); // Start the LiveSplit process
+            liveSplitProcess?.Dispose();
+            liveSplitProcess = Process.Start(Platform.WindowsTool(LauncherClient.GetConfigValue("LiveSplitPath"), "LiveSplit.exe"));
         }
 
         private async void btnPlay_Click(object sender, EventArgs e)
         {
-            if (ppfFile != null && Path.GetFileNameWithoutExtension(ppfFile).Length > 3 && LauncherClient.GetConfigValue("MapTrackerEnabled") != "Yes")
+            btnPlay.IsEnabled = false;
+            try
             {
-                string ppfFileName = Path.GetFileNameWithoutExtension(ppfFile);
-                if (ppfFileName.Substring(ppfFileName.Length - 3) == "-AR")
+                if (ppfFile != null && Path.GetFileNameWithoutExtension(ppfFile).Length > 3 && LauncherClient.GetConfigValue("MapTrackerEnabled") != "Yes")
                 {
-                    DialogResult result = MessageBox.Show("This seems to be an Area Randomizer seed. Would you like to open the Map Tracker?", "Area Randomizer Detected", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-                    if (result == DialogResult.Yes) OpenMapTrackerTool();
+                    string ppfFileName = Path.GetFileNameWithoutExtension(ppfFile);
+                    if (ppfFileName.Substring(ppfFileName.Length - 3) == "-AR")
+                    {
+                        DialogResult result = MessageBox.Show("This seems to be an Area Randomizer seed. Would you like to open the Map Tracker?", "Area Randomizer Detected", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+                        if (result == DialogResult.Yes) OpenMapTrackerTool();
+                    }
                 }
+                bool importedUser = LauncherClient.GetConfigValue("ImportedUser") != null;
+                if (!importedUser) LauncherClient.SetBizHawkLastRom();
+                await LaunchBizhawk(importedUser);
+                if (LauncherClient.GetConfigValue("MapTrackerEnabled") == "Yes") OpenMapTrackerTool();
             }
-            bool importedUser = LauncherClient.GetConfigValue("ImportedUser") != null;
-            if (!importedUser)
-            {
-                LauncherClient.SetBizHawkLastRom();
-            }
-            btnPlay.Enabled = false;
-            LaunchBizhawk();         
-            await LaunchLiveSplitWithWait();
-            if (LauncherClient.GetConfigValue("MapTrackerEnabled") == "Yes") OpenMapTrackerTool();
-
-        }
-
-        private void btnLaunchLiveSplit_Click(object sender, EventArgs e)
-        {
-            LaunchLiveSplit();
+            catch (Exception error) { MessageBox.Show(error.Message, "Launch failed"); }
+            finally { btnPlay.IsEnabled = true; }
         }
 
         private async void btnUpdateLiveSplit_Click(object sender, EventArgs e)
@@ -456,20 +454,15 @@ namespace SotNRandomizerLauncher
             try
             {
                 await LauncherClient.UpdateLiveSplit();
-                pbLiveSplit.Image = Properties.Resources.v_update;
-                btnUpdateLiveSplit.Enabled = false;
+                pbLiveSplit.Image = Artwork.Get("v_update.png");
+                btnUpdateLiveSplit.IsEnabled = false;
                 btnUpdateLiveSplit.Text = "Up to Date";
                 lblLivesplit.Text = $"LiveSplit v{LauncherClient.GetConfigValue("LiveSplitVersion")}";
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Error reaching updating LiveSplit: {ex.Message}. Check your internet connection.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }            
-        }
-
-        private void btnLaunchBizhawk_Click(object sender, EventArgs e)
-        {
-            LaunchBizhawk();
+            }
         }
 
         private async void btnUpdateRandoTools_Click(object sender, EventArgs e)
@@ -478,15 +471,15 @@ namespace SotNRandomizerLauncher
             {
                 await LauncherClient.UpdateRandoTools();
                 LauncherClient.RunPresetUpdates();
-                pbRandoTools.Image = Properties.Resources.v_update;
-                btnUpdateRandoTools.Enabled = false;
+                pbRandoTools.Image = Artwork.Get("v_update.png");
+                btnUpdateRandoTools.IsEnabled = false;
                 btnUpdateRandoTools.Text = "Up to Date";
                 lblRandoTools.Text = $"SotN Rando Tools v{LauncherClient.GetConfigValue("RandoToolsVersion")}";
             }
             catch (Exception ex)
             {
                 MessageBox.Show($"Error reaching updating RandoTools: {ex.Message}. Check your internet connection.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }            
+            }
         }
 
         private void frmMain_Activated(object sender, EventArgs e)
@@ -496,22 +489,19 @@ namespace SotNRandomizerLauncher
             if (initialSetup)
             {
                 frmConfigure configForm = new frmConfigure();
-                configForm.ShowDialog();
-                ActivateAfterDelay(500);
+                configForm.ShowModal();
+                if (LauncherClient.IsInitialSetup()) { Close(); return; }
             }
-            if (!this.isOfflineMode && !this.isInitialized)
-            {
-                LauncherClient.CheckForPresetUpdates();
-            }
+            if (!isInitialized) _ = CheckServices();
 
             string core = LauncherClient.GetConfigValue("CoreInstalled");
             core = core != null ? core : "FastCore";
-            lblCore.ForeColor = core == "FastCore" ? Color.White : Color.IndianRed;
+            lblCore.Foreground = core == "FastCore" ? Brushes.White : Brushes.IndianRed;
             lblCore.Text = $"Core: {core}";
 
             if (LauncherClient.GetConfigValue("ImportedUser") != null)
             {
-                ImportedVisuals();                
+                ImportedVisuals();
             }
             else
             {
@@ -527,29 +517,16 @@ namespace SotNRandomizerLauncher
                 DialogResult result = MessageBox.Show("We're looking for your opinion on SotN Randomizer! It would help the community a lot if you take 5 minutes to complete a quick survey. Would you like to open it? It will open in your browser.", "Feedback Survey", MessageBoxButtons.YesNo, MessageBoxIcon.Information);
                 if(result == DialogResult.Yes)
                 {
-                    Process.Start("https://forms.gle/cNHSaUwwtQEEjLDWA");
+                    Platform.OpenUrl("https://forms.gle/cNHSaUwwtQEEjLDWA");
                 }
                 LauncherClient.SetAppConfig("SurveySeen", "Yes");
-            }            
-        }
-
-        void ActivateAfterDelay(int miliseconds)
-        {
-            // Use a timer to ensure the focus operation happens after the dialog closes completely
-            System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
-            timer.Interval = miliseconds; // 100 milliseconds delay
-            timer.Tick += (s, args) =>
-            {
-                timer.Stop();
-                this.Activate();
-            };
-            timer.Start();
+            }
         }
 
         private void btnTutorials_Click(object sender, EventArgs e)
         {
             frmTutorials frmTutorials = new frmTutorials();
-            frmTutorials.ShowDialog();
+            frmTutorials.ShowModal();
         }
 
         private void lblSelectedSeed_Click(object sender, EventArgs e)
@@ -568,8 +545,8 @@ namespace SotNRandomizerLauncher
                     if (result == DialogResult.Cancel) return;
                 }
                 await LauncherClient.UpdateBizHawk();
-                pbBizhawk.Image = Properties.Resources.v_update;
-                btnUpdateBizhawk.Enabled = false;
+                pbBizhawk.Image = Artwork.Get("v_update.png");
+                btnUpdateBizhawk.IsEnabled = false;
                 btnUpdateBizhawk.Text = "Up to Date";
                 lblBizhawk.Text = $"Bizhawk v{LauncherClient.GetConfigValue("BizHawkVersion")}";
                 if (major210Update) btnUpdateRandoTools.PerformClick();
@@ -578,64 +555,48 @@ namespace SotNRandomizerLauncher
             {
                 MessageBox.Show($"Error reaching updating BizHawk: {ex.Message}. Check your internet connection.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-            
+
         }
 
-        private void linkLabel1_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void linkLabel1_LinkClicked(object sender, EventArgs e)
         {
-            if(seedUrl != "" && seedUrl != null) Process.Start(seedUrl);
+            if(seedUrl != "" && seedUrl != null) Platform.OpenUrl(seedUrl);
         }
 
         private void frmMain_DragEnter(object sender, DragEventArgs e)
         {
-            btnPpfFile.Text = "Drop your PPF file here!";
-            if (e.Data.GetDataPresent(DataFormats.FileDrop))
-            {
-                // Allow copying of the data
-                e.Effect = DragDropEffects.Copy;
-            }
+            var path = e.DataTransfer.TryGetFile()?.TryGetLocalPath();
+            bool valid = !showingRaces && string.Equals(Path.GetExtension(path), ".ppf", StringComparison.OrdinalIgnoreCase);
+            e.DragEffects = valid ? DragDropEffects.Copy : DragDropEffects.None;
+            if (valid) btnPpfFile.Text = "Drop your PPF file here!";
         }
 
         private void frmMain_DragDrop(object sender, DragEventArgs e)
         {
-            // Get the array of file paths from the dropped data
-            string[] files = (string[])e.Data.GetData(DataFormats.FileDrop);
-            // Check if any files were dropped
-            if (files != null && files.Length > 0)
-            {
-                // Get the first file path (assuming only one file is dropped)
-                if (Path.GetExtension(files[0]) != ".ppf")
-                {
-                    MessageBox.Show("The selected file is not a Randomizer Seed File (.ppf). Please, choose the correct file.", "Wrong File", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                }
-                string filePath = files[0];
-                SetPPF(filePath);
-            }
-            btnPpfFile.Text = "Select your Randomizer\r\nPreset file (.ppf)";
+            frmMain_DragLeave(sender, e);
+            var path = e.DataTransfer.TryGetFile()?.TryGetLocalPath();
+            if (showingRaces || !string.Equals(Path.GetExtension(path), ".ppf", StringComparison.OrdinalIgnoreCase)) return;
+            LauncherClient.SetAppConfig("LastPPFFilePath", path);
+            SetPPF(path);
         }
 
         private void frmMain_DragLeave(object sender, EventArgs e)
         {
-            btnPpfFile.Text = "Select your Randomizer\r\nPreset file (.ppf)";
-        }
-
-        private void btnPpfFile_DragDrop(object sender, DragEventArgs e)
-        {
-            
+            btnPpfFile.Text = "Select your Randomizer\r\nSeed file (.ppf)";
         }
 
         private void btnShow_MouseHover(object sender, EventArgs e)
         {
-            
+
         }
 
         private void btnShow_Click(object sender, EventArgs e)
         {
-            
+
         }
 
         private async void btnRandomizer_Click(object sender, EventArgs e)
-        {            
+        {
             bool randomizerInstalled = await CheckForRandomizerUpdates();
             if (!randomizerInstalled)
             {
@@ -645,23 +606,24 @@ namespace SotNRandomizerLauncher
                 }
                 return;
             }
-            frmRandomizer randoForm = new frmRandomizer(isOfflineMode);
-            randoForm.ShowDialog();
+            try { new frmRandomizer(isOfflineMode).ShowModal(); }
+            catch (Exception error) { MessageBox.Show(error.Message, "Could not open Randomizer"); }
         }
 
         async Task<bool> CheckForRandomizerUpdates()
         {
-            bool randomizerInstalled = LauncherClient.GetConfigValue("RandomizerVersion") != null;
+            var directory = LauncherClient.GetConfigValue("RandomizerPath");
+            bool randomizerInstalled = directory != null && File.Exists(Path.Combine(directory, "Randomizer", Platform.GeneratorName));
             if (this.isOfflineMode) return randomizerInstalled;
             try
-            {                
+            {
                 bool updateRequired = false;
                 if (!randomizerInstalled)
                 {
                     DialogResult result = MessageBox.Show("Before we need to install the Randomizer. Do you wish to download it?", "Download Randomizer", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                     if (result == DialogResult.No) return false;
                     updateRequired = true;
-                }else if(LauncherClient.GetLatestVersion("LuciaRolon/CompiledRandomizer") != LauncherClient.GetConfigValue("RandomizerVersion"))
+                }else if(LauncherClient.GetLatestVersion(Releases.Generator) != LauncherClient.GetConfigValue("RandomizerVersion"))
                 {
                     DialogResult result = MessageBox.Show("There is an update available for the Randomizer. Download it?", "Update Randomizer", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                     if (result == DialogResult.No) return true;
@@ -693,36 +655,30 @@ namespace SotNRandomizerLauncher
             return message.ToString();
         }
 
-        private void frmMain_Load(object sender, EventArgs e)
-        {
-            if (showingRaces || this.isOfflineMode) return;
-            CheckForLauncherUpdates();
-        }
-
         private void lblVersion_Click(object sender, EventArgs e)
         {
 
         }
 
-        private void lblSurvey_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void lblSurvey_LinkClicked(object sender, EventArgs e)
         {
-            Process.Start("https://forms.gle/cNHSaUwwtQEEjLDWA");
-            MessageBox.Show("Survey opened in your browser. Thank you for taking the time!", "Survey Opened", MessageBoxButtons.OK, MessageBoxIcon.Information);            
+            Platform.OpenUrl("https://forms.gle/cNHSaUwwtQEEjLDWA");
+            MessageBox.Show("Survey opened in your browser. Thank you for taking the time!", "Survey Opened", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void btnReplays_Click(object sender, EventArgs e)
         {
-            
+
         }
 
         private void button1_Click_1(object sender, EventArgs e)
         {
-            
+
         }
 
         private void btnPlaceholder_Click(object sender, EventArgs e)
         {
-            Process.Start("https://taliczealot.github.io/#/apps/replays");
+            Platform.OpenUrl("https://taliczealot.github.io/#/apps/replays");
         }
 
         private void label1_Click_1(object sender, EventArgs e)
@@ -741,23 +697,29 @@ namespace SotNRandomizerLauncher
 
         private async void pbRandoTools_DoubleClick(object sender, EventArgs e)
         {
-            await LauncherClient.UpdateRandoTools();
+            if (LauncherClient.GetConfigValue("ImportedUser") != null) return;
+            try { await LauncherClient.UpdateRandoTools(); }
+            catch (Exception error) { MessageBox.Show(error.Message, "Update failed"); return; }
             LauncherClient.RunPresetUpdates();
         }
 
         private async void pbLiveSplit_DoubleClick(object sender, EventArgs e)
         {
-            await LauncherClient.UpdateLiveSplit();
+            if (LauncherClient.GetConfigValue("ImportedUser") != null) return;
+            try { await LauncherClient.UpdateLiveSplit(); }
+            catch (Exception error) { MessageBox.Show(error.Message, "Update failed"); return; }
         }
 
         private async void pbBizhawk_Click(object sender, EventArgs e)
         {
-            await LauncherClient.UpdateBizHawk();
+            if (LauncherClient.GetConfigValue("ImportedUser") != null) return;
+            try { await LauncherClient.UpdateBizHawk(); }
+            catch (Exception error) { MessageBox.Show(error.Message, "Update failed"); return; }
         }
 
         private void label1_Click_2(object sender, EventArgs e)
         {
-            if (!this.isOfflineMode) Process.Start("https://i.imgur.com/OcwegLW.png");
+            if (!this.isOfflineMode) Platform.OpenUrl("https://i.imgur.com/OcwegLW.png");
         }
 
         private void btnReloadSkin_Click(object sender, EventArgs e)
@@ -768,7 +730,7 @@ namespace SotNRandomizerLauncher
         }
 
         private void button2_Click(object sender, EventArgs e)
-        {            
+        {
             frmSkinSelection frmSkinSelection = new frmSkinSelection();
             frmSkinSelection.Show();
         }

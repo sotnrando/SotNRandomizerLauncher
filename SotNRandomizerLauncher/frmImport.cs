@@ -1,17 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class frmImport : Form
+    public partial class frmImport : LauncherWindow
     {
         frmConfigure frmConfigure;
         public frmImport(frmConfigure configure)
@@ -31,24 +29,11 @@ namespace SotNRandomizerLauncher
 
         string GetAppFolder(string appName)
         {
-            FolderBrowserDialog folderBrowserDialog = new FolderBrowserDialog();
-
-            // Set properties if needed
-            folderBrowserDialog.Description = $"Select your {appName} root folder.";
-            folderBrowserDialog.RootFolder = Environment.SpecialFolder.Desktop;
-
-            // Show the dialog and get the result
-            DialogResult result = folderBrowserDialog.ShowDialog();
-
-            // Check if the user clicked OK
-            if (result == DialogResult.OK)
+            string selectedFolderPath = Dialogs.Folder($"Select your {appName} root folder.");
+            if (!string.IsNullOrEmpty(selectedFolderPath))
             {
-                // Get the selected folder path
-                string selectedFolderPath = folderBrowserDialog.SelectedPath;
-                Console.WriteLine($"Selected folder: {selectedFolderPath}");
-
                 // Check if a specific file exists within the selected folder
-                string expectedExe = (appName == "BizHawk") ? "EmuHawk.exe" : "LiveSplit.exe";
+                string expectedExe = (appName == "BizHawk") ? Platform.EmulatorName : "LiveSplit.exe";
                 string filePathToCheck = Path.Combine(selectedFolderPath, expectedExe);
 
                 if (!File.Exists(filePathToCheck))
@@ -81,10 +66,11 @@ namespace SotNRandomizerLauncher
 
         void CheckFields()
         {
-            if (txtBizHawkPath.Text != "" && txtLiveSplitPath.Text != "")
+            if (!string.IsNullOrEmpty(txtBizHawkPath.Text) && !string.IsNullOrEmpty(txtLiveSplitPath.Text))
             {
-                btnContinue.Enabled = true;
+                btnContinue.IsEnabled = true;
             }
+            else btnContinue.IsEnabled = false;
         }
     }
 }

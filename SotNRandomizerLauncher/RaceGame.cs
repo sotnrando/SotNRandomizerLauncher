@@ -30,13 +30,24 @@ namespace SotNRandomizerLauncher
         public bool Has(string name) => File.Exists(Path.Combine(root, name));
         public void Gate(string message) => File.WriteAllText(Path.Combine(root, "gate"), message);
 
+        public bool GeneratorInstalled => !string.IsNullOrEmpty(generator) && File.Exists(GeneratorPath);
+
         public void Validate()
         {
-            if (string.IsNullOrEmpty(emulator) || !File.Exists(Path.Combine(emulator, "EmuHawk.exe"))
-                || !File.Exists(track) || !File.Exists(audio) || !File.Exists(cue) || !File.Exists(script))
-                throw new InvalidOperationException("Complete launcher setup with BizHawk and both game tracks first.");
-            if (string.IsNullOrEmpty(generator) || !File.Exists(GeneratorPath))
+            ValidateGame();
+            if (!GeneratorInstalled)
                 throw new InvalidOperationException("Open Randomizer in the main launcher to install it before racing.");
+        }
+
+        public void ValidateGame()
+        {
+            if (!File.Exists(track) || !File.Exists(audio) || !File.Exists(cue))
+                throw new InvalidOperationException("Select the CUE and both game tracks in Configure.");
+            if (string.IsNullOrEmpty(emulator) || !File.Exists(Path.Combine(emulator, Platform.EmulatorName))
+                || !File.Exists(Path.Combine(emulator, "config.ini")))
+                throw new InvalidOperationException("Complete BizHawk setup in Configure and run the emulator once.");
+            if (!File.Exists(script))
+                throw new InvalidOperationException("OnlineRace.lua is missing. Restore the launcher's baseFiles folder.");
             var files = File.ReadLines(cue).Select(l => l.Trim())
                 .Where(l => l.StartsWith("FILE ", StringComparison.OrdinalIgnoreCase));
             var expected = new[] { track, audio }.Select(f => $"FILE \"{Path.GetFileName(f)}\" BINARY");
@@ -46,7 +57,7 @@ namespace SotNRandomizerLauncher
                 throw new InvalidOperationException("Choose a two-track CUE matching both BIN filenames.");
         }
 
-        private string GeneratorPath => Path.Combine(generator, "Randomizer", "randomizer.exe");
+        private string GeneratorPath => Path.Combine(generator, "Randomizer", Platform.GeneratorName);
 
         private static string Hash(string file)
         {
@@ -115,20 +126,16 @@ namespace SotNRandomizerLauncher
             var output = Path.Combine(root, Path.GetFileName(track));
             File.Copy(audio, Path.Combine(root, Path.GetFileName(audio)));
             var rom = Path.Combine(root, Path.GetFileName(cue));
-            File.Copy(cue, rom);
+            DiscPatch.CopyCue(cue, rom, track, audio);
             cancel.ThrowIfCancellationRequested();
-            using (var gen = Process.Start(new ProcessStartInfo(GeneratorPath,
-                $"-p {preset} -s {seed} -i \"{track}\" -o \"{output}\"")
-            {
-                UseShellExecute = false, CreateNoWindow = true,
-                WorkingDirectory = Path.GetDirectoryName(GeneratorPath)
-            }))
+            using (var gen = Process.Start(Platform.Generator(Path.GetDirectoryName(GeneratorPath),
+                "-p", preset, "-s", seed, "-i", track, "-o", output)))
             {
                 var elapsed = Stopwatch.StartNew();
                 while (!gen.WaitForExit(200))
                 {
                     if (!cancel.IsCancellationRequested && elapsed.Elapsed < TimeSpan.FromMinutes(5)) continue;
-                    gen.Kill();
+                    gen.Kill(true);
                     gen.WaitForExit();
                     cancel.ThrowIfCancellationRequested();
                     throw new TimeoutException("Seed generation timed out.");
@@ -166,16 +173,12 @@ namespace SotNRandomizerLauncher
                 if ((string)path["Type"] == "Save RAM") path["Path"] = root;
             var settings = Path.Combine(root, "config.ini");
             File.WriteAllText(settings, config.ToString());
-            var start = new ProcessStartInfo(Path.Combine(emulator, "EmuHawk.exe"),
-                $"--config=\"{settings}\" --lua=\"{script}\" \"{rom}\"")
-            {
-                WorkingDirectory = emulator, UseShellExecute = false
-            };
+            var start = Platform.Emulator(emulator, $"--config={settings}", $"--lua={script}", rom);
             start.EnvironmentVariables["SOTN_RACE_DIR"] = root;
             start.EnvironmentVariables["SOTN_RACE_MODE"] = format.FirstBoss ? "prologue" : "bizhawk";
             cancel.ThrowIfCancellationRequested();
             process = Process.Start(start);
-            HideLuaConsole(cancel);
+            if (OperatingSystem.IsWindows()) HideLuaConsole(cancel);
         }
 
         public void Dispose()

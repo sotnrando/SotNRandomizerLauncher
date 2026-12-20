@@ -1,6 +1,6 @@
 @echo off
 cd /d "%~dp0"
-set "launcher=SotNRandomizerLauncher\bin\Debug\SotNRandomizerLauncher.exe"
+set "launcher=SotNRandomizerLauncher\bin\Debug\net11.0\SotNRandomizerLauncher.exe"
 if not exist "%launcher%" (
   echo Build SotNRandomizerLauncher in Debug first. See ONLINE-RACES.md.
   pause

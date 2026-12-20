@@ -1,11 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Security.Permissions;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
@@ -48,6 +46,7 @@ namespace SotNRandomizerLauncher
         public bool ColorRando { get; set; }
         public string RelicExtension { get; set; }
         public string Preset { get; set; }
+        public string CustomFile { get; set; }
         public string PpfFilePath { get; set; }
         public string Seed { get; set; }
         public MapColor MapColor { get; set; }
@@ -115,15 +114,15 @@ namespace SotNRandomizerLauncher
             return state == CheckState.Checked ? checkedValue : $"~{checkedValue}";
         }
 
-        private void AppendFlag(StringBuilder arguments, bool enabled, string flag, bool canOverride = false)
+        private void AppendFlag(List<string> arguments, bool enabled, string flag, bool canOverride = false)
         {
             if (enabled)
             {
-                arguments.Append(flag).Append(' ');
+                arguments.Add(flag);
             }
             else if (canOverride && this.OverrideSettings)
             {
-                arguments.Append(ToNegatedFlag(flag)).Append(' ');
+                arguments.Add(ToNegatedFlag(flag));
             }
         }
 
@@ -136,9 +135,9 @@ namespace SotNRandomizerLauncher
             return "--no-" + flag;
         }
 
-        public string GenerateArguments()
+        public string[] GenerateArguments()
         {
-            var arguments = new StringBuilder();
+            var arguments = new List<string>();
 
             AppendFlag(arguments, this.TournamentMode, "-t");
             AppendFlag(arguments, this.MagicMaxMode, "--magicmax", true);
@@ -184,76 +183,59 @@ namespace SotNRandomizerLauncher
             AppendFlag(arguments, this.AListOfNames, "--nameList", true);
             AppendFlag(arguments, this.RainbowMantle, "--rainbowMantle", true);
 
-            if (this.RandomStartingStats)
-                arguments.Append($"--ss {this.StartingStatsAmount} ");
-            else if (this.OverrideSettings)
-                arguments.Append("--no-ss ");
-
-            // --sp desactiva frases estacionales (lógica invertida; sin --no-).
-            AppendFlag(arguments, !this.SeasonalPhrases, "--sp");
-
-            if (this.ExcludeSongs)
-            {
-                string excludeSongList = LauncherClient.GetConfigValue("ExcludedSongs");
-                arguments.Append($"--eds {excludeSongList} ");
-            }
-            if (this.Complexity > 0) arguments.Append($"-c {this.Complexity} ");
-            char mapColor = MapColorToSetting(this.MapColor);
-            if (mapColor != ' ') arguments.Append($"-m {mapColor} ");
-            char customGoal = GoalToSetting(this.CustomGoal);
-            if (customGoal != ' ') arguments.Append($"-g {customGoal} ");
-
-            if (this.IsCustom)
-            {
-                string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-                string customPresetsPath = Path.Combine(currentAppDirectory, "files", "customPresets");
-                string presetPath = Path.Combine(customPresetsPath, $"{this.Preset}.json");
-                arguments.Append($"-f \"{presetPath}\" ");
-            }
-            else
-            {
-                arguments.Append($"-p {this.Preset.ToLower()} ");
-            }
-            arguments.Append($"-s {this.Seed} ");
+            if (RandomStartingStats) arguments.AddRange(["--ss", StartingStatsAmount.ToString()]);
+            else if (OverrideSettings) arguments.Add("--no-ss");
+            AppendFlag(arguments, !SeasonalPhrases, "--sp");
+            if (ExcludeSongs && LauncherClient.GetConfigValue("ExcludedSongs") is { Length: > 0 } songs)
+                arguments.AddRange(["--eds", songs]);
+            if (Complexity > 0) arguments.AddRange(["-c", Complexity.ToString()]);
+            char mapColor = MapColorToSetting(MapColor);
+            if (mapColor != ' ') arguments.AddRange(["-m", mapColor.ToString()]);
+            char customGoal = GoalToSetting(CustomGoal);
+            if (customGoal != ' ') arguments.AddRange(["-g", customGoal.ToString()]);
+            if (IsCustom)
+                arguments.AddRange(["-f", Path.Combine(AppContext.BaseDirectory, "files", "customPresets", CustomFile ?? $"{Preset}.json")]);
+            else arguments.AddRange(["-p", Preset.ToLowerInvariant()]);
+            arguments.AddRange(["-s", Seed]);
             var states = new[] { this.EnemyDrops, this.ItemLocations, this.ItemStats, this.StartingEquipment, this.PrologueRewards, this.TurkeyMode, this.RelicLocations };
             if (this.VanillaMusic || this.RelicExtension != "" || states.Any(state => state != CheckState.Indeterminate))
             {
-                arguments.Append("--opt ");
+                arguments.Add("--opt");
+                var opt = new StringBuilder();
                 if (this.Preset == "bingo")
                 {
-                    arguments.Append("~r");
+                    opt.Append("~r");
                 }
                 else
                 {
                     if (this.VanillaMusic)
                     {
-                        arguments.Append("~m");
+                        opt.Append("~m");
                     }
                     else
                     {
-                        arguments.Append("m");
+                        opt.Append("m");
                     }
                 }
-                arguments.Append(GetArgument(this.EnemyDrops, "d"));
-                arguments.Append(GetArgument(this.ItemLocations, "i"));
-                arguments.Append(GetArgument(this.ItemStats, "s"));
-                arguments.Append(GetArgument(this.StartingEquipment, "e"));
-                arguments.Append(GetArgument(this.PrologueRewards, "b"));
-                arguments.Append(GetArgument(this.TurkeyMode, "k"));
+                opt.Append(GetArgument(this.EnemyDrops, "d"));
+                opt.Append(GetArgument(this.ItemLocations, "i"));
+                opt.Append(GetArgument(this.ItemStats, "s"));
+                opt.Append(GetArgument(this.StartingEquipment, "e"));
+                opt.Append(GetArgument(this.PrologueRewards, "b"));
+                opt.Append(GetArgument(this.TurkeyMode, "k"));
                 if (this.RelicExtension != "")
                 {
-                    arguments.Append($"r:x:{RelicExtension.ToLower()}");
+                    opt.Append($"r:x:{RelicExtension.ToLower()}");
                 }
                 else if (this.RelicLocations == CheckState.Unchecked)
                 {
-                    arguments.Append("~r");
+                    opt.Append("~r");
                 }
+                arguments.Add(opt.ToString());
             }
-            arguments.Append($" -o \"{this.PpfFilePath}\"");
-
-            if (this.ShowEquipment) arguments.Append(" -vv ");
-
-            return arguments.ToString();
+            arguments.AddRange(["-o", PpfFilePath]);
+            if (ShowEquipment) arguments.Add("-vv");
+            return arguments.ToArray();
         }
 
         public char MapColorToSetting(MapColor color)

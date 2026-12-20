@@ -1,59 +1,58 @@
-name: Build and Package .NET Framework Windows Forms App
-
-on:
-  push:
-    branches:
-      - master
-  pull_request:
-    branches:
-      - master
+name: Avalonia desktop launcher
+on: [push, pull_request, workflow_dispatch]
 
 jobs:
   build:
-    runs-on: windows-latest
-
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          - os: ubuntu-24.04
+            rid: linux-x64
+    runs-on: ${{ matrix.os }}
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v2
-
-    - name: Setup MSBuild
-      uses: microsoft/setup-msbuild@v1.0.2
-
-    - name: Setup NuGet
-      uses: NuGet/setup-nuget@v1.0.5
-
-    - name: Restore NuGet packages
-      run: nuget restore
-
-    - name: Build solution
-      run: msbuild SotNRandomizerLauncher.sln /p:Configuration=Release
-
-    - name: Install Inno Setup
-      run: choco install innosetup --no-progress
-
-    - name: Build Inno Setup Installer
-      env:
-        ISS_FILE: ${{ github.workspace }}\launcherinstaller.iss 
-      run: |
-        $issFile = "${{ env.ISS_FILE }}"
-        & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" $issFile
-
-    - name: Zip Files
-      run: |
-        mkdir Output\zipped
-        cd SotNRandomizerLauncher\bin\Release
-        $items = Get-ChildItem -File -Recurse | Where-Object { $_.Extension -notin ".pdb", ".xml" }
-        Compress-Archive -Path $items.FullName -DestinationPath ..\..\..\Output\zipped\SotNRandomizerLauncher-portable.zip
-
-
-    - name: Upload Installer
-      uses: actions/upload-artifact@v2
-      with:
-        name: WindowsFormsAppInstaller
-        path: 'Output\SotNRandomizerLauncher.exe'
-
-    - name: Upload Zipped Files
-      uses: actions/upload-artifact@v2
-      with:
-        name: ZippedFiles
-        path: 'Output\zipped\SotNRandomizerLauncher-portable.zip'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+      - name: Install Linux emulator and test prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mono-complete libopenal1 liblua5.4-0 lua5.4 lsb-release xvfb xauth libsdl2-2.0-0 libgl1-mesa-dri fonts-liberation
+          lua5.4 tests/online_race.lua
+          lua5.4 tests/autosplitter.lua
+      - name: Test Windows UI, patcher, and timer pipe
+        if: runner.os == 'Windows'
+        run: dotnet run --project tests/Launcher.Tests.csproj
+      - name: Test Linux UI, patcher, BizHawk and Lua
+        if: runner.os == 'Linux'
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          ALSOFT_DRIVERS: "null"
+        run: |
+          curl -fLsS --retry 3 https://github.com/TASEmulators/BizHawk/releases/download/2.10/BizHawk-2.10-linux-x64.tar.gz -o /tmp/biz.tar.gz
+          curl -fLsS --retry 3 https://github.com/sotnrando/SotnRandoTools/releases/download/2.3.2/SotnRandoTools-2.3.2.zip -o /tmp/tools.zip
+          dotnet run --project tests/Launcher.Tests.csproj -- --archives /tmp/biz.tar.gz /tmp/tools.zip
+          xvfb-run -a dotnet run --no-build --project tests/Launcher.Tests.csproj -- --emulator "$PWD/tests/bin/Debug/net11.0/test paths & spaces"
+      - name: Publish desktop
+        run: dotnet publish SotNRandomizerLauncher/SotNRandomizerLauncher.csproj -c Release -r ${{ matrix.rid }} --self-contained -o artifacts/${{ matrix.rid }}
+      - name: Package portable distribution
+        run: python package.py ${{ matrix.rid }}
+      - name: Build Windows installer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" launcherinstaller.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Launcher-${{ matrix.rid }}
+          path: artifacts/*.zip
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        with:
+          name: Launcher-installer
+          path: Output/SotNRandomizerLauncher.exe

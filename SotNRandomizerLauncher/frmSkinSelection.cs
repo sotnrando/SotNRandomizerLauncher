@@ -1,17 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class frmSkinSelection : Form
+    public partial class frmSkinSelection : LauncherWindow
     {
         int TotalPalettes = Enum.GetValues(typeof(AlucardPalettes)).Length;
         int TotalLiners = Enum.GetValues(typeof(AlucardLiner)).Length;
@@ -65,10 +63,10 @@ namespace SotNRandomizerLauncher
             int localIdx = alPaletteIdx;
             AlucardPalettes alucardPalette = (AlucardPalettes)alPaletteIdx;
             if (alucardPalette == AlucardPalettes.Disabled) localIdx = 0;
-            Bitmap originalImage = new Bitmap(Properties.Resources.alucar12);
-            Rectangle cropArea = new Rectangle(localIdx * 96, 0, 32, 64);
-            Bitmap cropped = originalImage.Clone(cropArea, originalImage.PixelFormat);
-            pbSkinPreview.BackgroundImage = cropped;            
+            Bitmap originalImage = Artwork.Get("alucar12.png");
+            PixelRect cropArea = new PixelRect(localIdx * 96, 0, 32, 64);
+            var cropped = new CroppedBitmap(originalImage, cropArea);
+            pbSkinPreview.BackgroundImage = cropped;
             lblAlPalette.Text = $"Palette: {GetNameFromEnum(alucardPalette)}";
         }
 
@@ -77,9 +75,9 @@ namespace SotNRandomizerLauncher
             int localIdx = alLinerIdx;
             AlucardLiner alucardLiner = (AlucardLiner)alLinerIdx;
             if (alucardLiner == AlucardLiner.Disabled) localIdx = 0;
-            Bitmap originalImage = new Bitmap(Properties.Resources.alucar12);
-            Rectangle cropArea = new Rectangle(localIdx * 96, 64, 32, 64);
-            Bitmap cropped = originalImage.Clone(cropArea, originalImage.PixelFormat);
+            Bitmap originalImage = Artwork.Get("alucar12.png");
+            PixelRect cropArea = new PixelRect(localIdx * 96, 64, 32, 64);
+            var cropped = new CroppedBitmap(originalImage, cropArea);
             pbSkinPreview.Image = cropped;
             lblAlLiner.Text = $"Liner: {GetNameFromEnum(alucardLiner)}";
         }
@@ -89,9 +87,9 @@ namespace SotNRandomizerLauncher
             int localIdx = wlfPaletteIdx;
             AlucardPalettes alucardPalette = (AlucardPalettes)wlfPaletteIdx;
             if (alucardPalette == AlucardPalettes.Disabled) localIdx = 0;
-            Bitmap originalImage = new Bitmap(Properties.Resources.alucar12);
-            Rectangle cropArea = new Rectangle(localIdx * 96 + 32, 0, 64, 64);
-            Bitmap cropped = originalImage.Clone(cropArea, originalImage.PixelFormat);
+            Bitmap originalImage = Artwork.Get("alucar12.png");
+            PixelRect cropArea = new PixelRect(localIdx * 96 + 32, 0, 64, 64);
+            var cropped = new CroppedBitmap(originalImage, cropArea);
             pbWolfPreview.BackgroundImage = cropped;
             lblWlfPalette.Text = $"Palette: {GetNameFromEnum(alucardPalette)}";
         }
@@ -101,9 +99,9 @@ namespace SotNRandomizerLauncher
             int localIdx = wlfLinerIdx;
             AlucardLiner alucardLiner = (AlucardLiner)wlfLinerIdx;
             if (alucardLiner == AlucardLiner.Disabled) localIdx = 0;
-            Bitmap originalImage = new Bitmap(Properties.Resources.alucar12);
-            Rectangle cropArea = new Rectangle(localIdx * 96 + 32, 64, 64, 64);
-            Bitmap cropped = originalImage.Clone(cropArea, originalImage.PixelFormat);
+            Bitmap originalImage = Artwork.Get("alucar12.png");
+            PixelRect cropArea = new PixelRect(localIdx * 96 + 32, 64, 64, 64);
+            var cropped = new CroppedBitmap(originalImage, cropArea);
             pbWolfPreview.Image = cropped;
             lblWlfLiner.Text = $"Liner: {GetNameFromEnum(alucardLiner)}";
         }
@@ -124,7 +122,7 @@ namespace SotNRandomizerLauncher
             if (value >= max) value = 0;
             return value;
         }
-        
+
 
         private void lblPalette_Click(object sender, EventArgs e)
         {
@@ -197,15 +195,15 @@ namespace SotNRandomizerLauncher
                 pastAlPaletteIdx = alPaletteIdx;
                 alPaletteIdx = -1;
                 pbSkinPreview.Hide();
-                btnAlPaletteLeft.Enabled = false;
-                btnAlPaletteRight.Enabled = false;
+                btnAlPaletteLeft.IsEnabled = false;
+                btnAlPaletteRight.IsEnabled = false;
             }else
             {
                 alPaletteIdx = (pastAlPaletteIdx != -1) ? pastAlPaletteIdx : 0;
                 UpdateAlucardPalette();
                 if(!cbAlRandomLiner.Checked) pbSkinPreview.Show();
-                btnAlPaletteLeft.Enabled = true;
-                btnAlPaletteRight.Enabled = true;
+                btnAlPaletteLeft.IsEnabled = true;
+                btnAlPaletteRight.IsEnabled = true;
             }
         }
 
@@ -217,16 +215,16 @@ namespace SotNRandomizerLauncher
                 pastAlLinerIdx = alLinerIdx;
                 alLinerIdx = -1;
                 pbSkinPreview.Hide();
-                btnAlLinerLeft.Enabled = false;
-                btnAlLinerRight.Enabled = false;
+                btnAlLinerLeft.IsEnabled = false;
+                btnAlLinerRight.IsEnabled = false;
             }
             else
             {
                 alLinerIdx = (pastAlLinerIdx != -1) ? pastAlLinerIdx : 0;
                 UpdateAlucardLiner();
                 if(!cbAlRandomPalette.Checked) pbSkinPreview.Show();
-                btnAlLinerLeft.Enabled = true;
-                btnAlLinerRight.Enabled = true;
+                btnAlLinerLeft.IsEnabled = true;
+                btnAlLinerRight.IsEnabled = true;
             }
         }
 
@@ -238,16 +236,16 @@ namespace SotNRandomizerLauncher
                 pastWlfPaletteIdx = wlfPaletteIdx;
                 wlfPaletteIdx = -1;
                 pbWolfPreview.Hide();
-                btnWlfPaletteLeft.Enabled = false;
-                btnWlfPaletteRight.Enabled = false;
+                btnWlfPaletteLeft.IsEnabled = false;
+                btnWlfPaletteRight.IsEnabled = false;
             }
             else
             {
                 wlfPaletteIdx = (pastWlfPaletteIdx != -1) ? pastWlfPaletteIdx : 0;
                 UpdateWolfPalette();
                 if(!cbWlfRandomLiner.Checked) pbWolfPreview.Show();
-                btnWlfPaletteLeft.Enabled = true;
-                btnWlfPaletteRight.Enabled = true;
+                btnWlfPaletteLeft.IsEnabled = true;
+                btnWlfPaletteRight.IsEnabled = true;
             }
         }
 
@@ -259,16 +257,16 @@ namespace SotNRandomizerLauncher
                 pastWlfLinerIdx = wlfLinerIdx;
                 wlfLinerIdx = -1;
                 pbWolfPreview.Hide();
-                btnWlfLinerLeft.Enabled = false;
-                btnWlfLinerRight.Enabled = false;
+                btnWlfLinerLeft.IsEnabled = false;
+                btnWlfLinerRight.IsEnabled = false;
             }
             else
             {
                 wlfLinerIdx = (pastWlfLinerIdx != -1) ? pastWlfLinerIdx : 0;
                 UpdateWolfLiner();
                 if(!cbWlfRandomPalette.Checked) pbWolfPreview.Show();
-                btnWlfLinerLeft.Enabled = true;
-                btnWlfLinerRight.Enabled = true;
+                btnWlfLinerLeft.IsEnabled = true;
+                btnWlfLinerRight.IsEnabled = true;
             }
         }
     }

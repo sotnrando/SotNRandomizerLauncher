@@ -1,140 +1,78 @@
-﻿namespace SotNRandomizerLauncher
+namespace SotNRandomizerLauncher;
+
+partial class frmProfile
 {
-    partial class frmProfile
+    private readonly cntLeaderboards cntLeaderboards1 = new();
+    private readonly Button btnReturn = new();
+    private readonly Button btnPlayerProfile = new();
+    private readonly Button btnLeaderboards = new();
+    private readonly cntProfile cntProfile1 = new();
+
+    private void InitializeComponent()
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
-        private System.ComponentModel.IContainer components = null;
+        cntLeaderboards1.Name = "cntLeaderboards1";
+        cntLeaderboards1.Width = 1007;
+        cntLeaderboards1.Height = 532;
+        cntLeaderboards1.Background = Artwork.Gradient(true);
+        cntLeaderboards1.IsVisible = false;
+        cntLeaderboards1.TabIndex = 0;
+        cntLeaderboards1.Place(0, 32);
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing && (components != null))
-            {
-                components.Dispose();
-            }
-            base.Dispose(disposing);
-        }
+        btnReturn.Name = "btnReturn";
+        btnReturn.Text = "Back to Launcher";
+        btnReturn.Width = 126;
+        btnReturn.Height = 27;
+        btnReturn.FontFamily = Layout.Ui;
+        btnReturn.FontSize = 11;
+        btnReturn.FontWeight = FontWeight.Normal;
+        btnReturn.TabIndex = 1;
+        btnReturn.Place(873, 2);
 
-        #region Windows Form Designer generated code
+        btnPlayerProfile.Name = "btnPlayerProfile";
+        btnPlayerProfile.Text = "Player Profile";
+        btnPlayerProfile.Width = 158;
+        btnPlayerProfile.Height = 27;
+        btnPlayerProfile.FontFamily = Layout.Ui;
+        btnPlayerProfile.FontSize = 13;
+        btnPlayerProfile.FontWeight = FontWeight.Bold;
+        btnPlayerProfile.Foreground = Brushes.White;
+        btnPlayerProfile.Flat = true;
+        btnPlayerProfile.TabIndex = 3;
+        btnPlayerProfile.Place(12, 1);
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
-        private void InitializeComponent()
-        {
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmProfile));
-            this.cntLeaderboards1 = new SotNRandomizerLauncher.cntLeaderboards();
-            this.btnReturn = new System.Windows.Forms.Button();
-            this.btnPlayerProfile = new System.Windows.Forms.Button();
-            this.btnLeaderboards = new System.Windows.Forms.Button();
-            this.cntProfile1 = new SotNRandomizerLauncher.cntProfile();
-            this.SuspendLayout();
-            // 
-            // cntLeaderboards1
-            // 
-            this.cntLeaderboards1.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("cntLeaderboards1.BackgroundImage")));
-            this.cntLeaderboards1.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
-            this.cntLeaderboards1.Location = new System.Drawing.Point(0, 32);
-            this.cntLeaderboards1.Name = "cntLeaderboards1";
-            this.cntLeaderboards1.Size = new System.Drawing.Size(1007, 532);
-            this.cntLeaderboards1.TabIndex = 0;
-            this.cntLeaderboards1.Visible = false;
-            this.cntLeaderboards1.Load += new System.EventHandler(this.cntLeaderboards1_Load);
-            // 
-            // btnReturn
-            // 
-            this.btnReturn.Font = new System.Drawing.Font("Segoe UI", 8.25F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnReturn.Location = new System.Drawing.Point(873, 2);
-            this.btnReturn.Name = "btnReturn";
-            this.btnReturn.Size = new System.Drawing.Size(126, 27);
-            this.btnReturn.TabIndex = 1;
-            this.btnReturn.Text = "Back to Launcher";
-            this.btnReturn.UseVisualStyleBackColor = true;
-            this.btnReturn.Click += new System.EventHandler(this.btnReturn_Click);
-            // 
-            // btnPlayerProfile
-            // 
-            this.btnPlayerProfile.BackColor = System.Drawing.Color.Transparent;
-            this.btnPlayerProfile.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
-            this.btnPlayerProfile.FlatAppearance.BorderSize = 0;
-            this.btnPlayerProfile.FlatAppearance.MouseDownBackColor = System.Drawing.Color.Brown;
-            this.btnPlayerProfile.FlatAppearance.MouseOverBackColor = System.Drawing.Color.IndianRed;
-            this.btnPlayerProfile.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnPlayerProfile.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnPlayerProfile.ForeColor = System.Drawing.Color.Transparent;
-            this.btnPlayerProfile.ImageAlign = System.Drawing.ContentAlignment.TopRight;
-            this.btnPlayerProfile.Location = new System.Drawing.Point(12, 1);
-            this.btnPlayerProfile.Name = "btnPlayerProfile";
-            this.btnPlayerProfile.Size = new System.Drawing.Size(158, 27);
-            this.btnPlayerProfile.TabIndex = 3;
-            this.btnPlayerProfile.Text = "Player Profile";
-            this.btnPlayerProfile.TextImageRelation = System.Windows.Forms.TextImageRelation.TextBeforeImage;
-            this.btnPlayerProfile.UseVisualStyleBackColor = false;
-            this.btnPlayerProfile.Click += new System.EventHandler(this.btnPpfFile_Click);
-            // 
-            // btnLeaderboards
-            // 
-            this.btnLeaderboards.BackColor = System.Drawing.Color.Transparent;
-            this.btnLeaderboards.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Center;
-            this.btnLeaderboards.FlatAppearance.BorderSize = 0;
-            this.btnLeaderboards.FlatAppearance.MouseDownBackColor = System.Drawing.Color.Brown;
-            this.btnLeaderboards.FlatAppearance.MouseOverBackColor = System.Drawing.Color.IndianRed;
-            this.btnLeaderboards.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnLeaderboards.Font = new System.Drawing.Font("Segoe UI", 9.75F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.btnLeaderboards.ForeColor = System.Drawing.Color.Transparent;
-            this.btnLeaderboards.ImageAlign = System.Drawing.ContentAlignment.TopRight;
-            this.btnLeaderboards.Location = new System.Drawing.Point(176, 1);
-            this.btnLeaderboards.Name = "btnLeaderboards";
-            this.btnLeaderboards.Size = new System.Drawing.Size(158, 27);
-            this.btnLeaderboards.TabIndex = 4;
-            this.btnLeaderboards.Text = "Racing Leaderboards";
-            this.btnLeaderboards.TextImageRelation = System.Windows.Forms.TextImageRelation.TextBeforeImage;
-            this.btnLeaderboards.UseVisualStyleBackColor = false;
-            this.btnLeaderboards.Click += new System.EventHandler(this.button1_Click);
-            // 
-            // cntProfile1
-            // 
-            this.cntProfile1.BackgroundImage = ((System.Drawing.Image)(resources.GetObject("cntProfile1.BackgroundImage")));
-            this.cntProfile1.BackgroundImageLayout = System.Windows.Forms.ImageLayout.Stretch;
-            this.cntProfile1.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(0)));
-            this.cntProfile1.Location = new System.Drawing.Point(0, 32);
-            this.cntProfile1.Margin = new System.Windows.Forms.Padding(4, 3, 4, 3);
-            this.cntProfile1.Name = "cntProfile1";
-            this.cntProfile1.Size = new System.Drawing.Size(1007, 532);
-            this.cntProfile1.TabIndex = 5;
-            this.cntProfile1.Visible = false;
-            // 
-            // frmProfile
-            // 
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.BackColor = System.Drawing.SystemColors.ActiveCaptionText;
-            this.ClientSize = new System.Drawing.Size(1006, 564);
-            this.Controls.Add(this.btnLeaderboards);
-            this.Controls.Add(this.btnPlayerProfile);
-            this.Controls.Add(this.btnReturn);
-            this.Controls.Add(this.cntLeaderboards1);
-            this.Controls.Add(this.cntProfile1);
-            this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
-            this.Name = "frmProfile";
-            this.Text = "Profile - Racing Leaderboards";
-            this.Load += new System.EventHandler(this.frmProfile_Load);
-            this.ResumeLayout(false);
+        btnLeaderboards.Name = "btnLeaderboards";
+        btnLeaderboards.Text = "Racing Leaderboards";
+        btnLeaderboards.Width = 158;
+        btnLeaderboards.Height = 27;
+        btnLeaderboards.FontFamily = Layout.Ui;
+        btnLeaderboards.FontSize = 13;
+        btnLeaderboards.FontWeight = FontWeight.Bold;
+        btnLeaderboards.Foreground = Brushes.White;
+        btnLeaderboards.Flat = true;
+        btnLeaderboards.TabIndex = 4;
+        btnLeaderboards.Place(176, 1);
 
-        }
+        cntProfile1.Name = "cntProfile1";
+        cntProfile1.Width = 1007;
+        cntProfile1.Height = 532;
+        cntProfile1.FontFamily = Layout.Ui;
+        cntProfile1.FontSize = 12;
+        cntProfile1.FontWeight = FontWeight.Normal;
+        cntProfile1.Background = Artwork.Gradient(true);
+        cntProfile1.IsVisible = false;
+        cntProfile1.TabIndex = 5;
+        cntProfile1.Place(0, 32);
 
-        #endregion
+        Title = "Profile - Racing Leaderboards";
+        Width = 1006;
+        Height = 564;
+        Background = Brushes.Black;
 
-        private cntLeaderboards cntLeaderboards1;
-        private System.Windows.Forms.Button btnReturn;
-        private System.Windows.Forms.Button btnPlayerProfile;
-        private System.Windows.Forms.Button btnLeaderboards;
-        private cntProfile cntProfile1;
+        Children.AddRange([cntProfile1, cntLeaderboards1, btnReturn, btnPlayerProfile, btnLeaderboards]);
+        cntLeaderboards1.Loaded += cntLeaderboards1_Load;
+        btnReturn.Click += btnReturn_Click;
+        btnPlayerProfile.Click += btnPpfFile_Click;
+        btnLeaderboards.Click += button1_Click;
+        this.Opened += frmProfile_Load;
     }
 }

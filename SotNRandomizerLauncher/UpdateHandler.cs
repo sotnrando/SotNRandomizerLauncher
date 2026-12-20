@@ -1,11 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.NetworkInformation;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
@@ -13,7 +12,7 @@ namespace SotNRandomizerLauncher
     {
         public static int GetCurrentVersion()
         {
-            return 11; // Must be updated with every release
+            return 12; // Must be updated with every release
         }
 
         private static int GetInstalledVersion()
@@ -71,6 +70,9 @@ namespace SotNRandomizerLauncher
                 case 11:
                     Version11();
                     break;
+                case 12:
+                    UpdateBundledSplitter();
+                    break;
             }
         }
 
@@ -122,6 +124,21 @@ namespace SotNRandomizerLauncher
             {
 
             }
+        }
+
+        static void UpdateBundledSplitter()
+        {
+            if (LauncherClient.GetConfigValue("ImportedUser") != null) return;
+            string folder = LauncherClient.GetConfigValue("BizHawkPath");
+            if (string.IsNullOrEmpty(folder)) return;
+            const string script = "PSX-Autosplitter.lua";
+            string target = Path.Combine(folder, script);
+            if (!File.Exists(target)) return;
+            // Preserve user edits, including custom splits. Only upgrade the old stock script.
+            string text = File.ReadAllText(target).ReplaceLineEndings("\n");
+            var digest = System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text));
+            if (Convert.ToHexStringLower(digest) == "54010010f82ec6c80b6f23ba96f0200f34bae96d15c03a0650dcaea03bfa5b73")
+                File.Copy(Path.Combine(AppContext.BaseDirectory, "baseFiles", script), target, true);
         }
 
         static void Version11()

@@ -1,6 +1,6 @@
 # Symphony of the Night Randomizer Launcher
 
-Welcome! The Symphony of the Night Randomizer Launcher is a tool made to simplify your randomizer experience. This all-in-one tool provides you with everything you need to start playing the randomizer. No need to follow guides or anything, just install the Launcher, let it download the Emulator (BizHawk), the timer (LiveSplit), and the tools to get you playing. [Download the latest version here, from GitHub releases!](https://github.com/LuciaRolon/SotNRandomizerLauncher/releases)
+The Avalonia launcher runs on Windows x64 and Linux x64. It manages BizHawk, SotnRandoTools, LiveSplit and the randomizer. Download the portable ZIP for your system from [releases](https://github.com/sotnrando/SotNRandomizerLauncher/releases) when available, or build it below.
 
 ![](https://i.imgur.com/FiHEuHz.png)
 
@@ -14,11 +14,44 @@ Welcome! The Symphony of the Night Randomizer Launcher is a tool made to simplif
 - **Randomizer**: Generate your own seeds from any of the presets that have been developed by our community. Generate your PPF, patch it into the game, and play!
 - **News Feed**: Keep up with the latest community news, like the Next Event and the current Seed of the Week. Wanna know more about the community? [Join us at the Long Library Discord!](https://discord.gg/7c22uzVgFE "Join us at the Long Library Discord!")
 
-## Requirements
-- [.NET Framework 4.8.1](https://dotnet.microsoft.com/download/dotnet-framework/net481 ".NET Framework 4.8.1").
-- [BizHawk Requirements](https://github.com/TASEmulators/BizHawk-Prereqs/blob/2.4.8_1/dist/info.txt "BizHawk Requirements"). Most of these requirements should normally be installed by your computer, as they're common tools. But in case you're having issues running BizHawk, here you have the list.
-- Internet Connection (during Setup).
+## Setup
 
+Extract the whole `SotNRandomizerLauncher-win-x64.zip` or `SotNRandomizerLauncher-linux-x64.zip` to a writable folder. The launcher includes its .NET runtime. Keep one installation per operating system. For a Windows upgrade, back up the configured folder and extract the new files over it at the same path. Keep `apps`, `files` and `user.settings.config`. Settings contain absolute paths.
+
+Have an internet connection for setup, your PlayStation BIOS and your clean US two-track disc ready. In Configure, select the BIOS, CUE and both BIN files. Keep the tracks together with the CUE. Open Randomizer to install the generator. Managed installations use BizHawk 2.10 for compatibility with the supplied fast and classic PSX cores. On first use BizHawk may ask you to confirm that you trust SotnRandoTools.
+
+### Windows
+
+Install the [BizHawk prerequisites](https://github.com/TASEmulators/BizHawk-Prereqs) and run `SotNRandomizerLauncher.exe`. LiveSplit and the area tools run directly on Windows.
+
+### Linux
+
+Use an x86-64 desktop with X11 or XWayland. Install [BizHawk's Mono dependencies](https://github.com/TASEmulators/BizHawk#linux) and a current Node.js LTS with `node` on PATH. For example, on Ubuntu with Node.js already installed, run
+
+```sh
+sudo apt install mono-complete libopenal1 liblua5.4-0 libsdl2-2.0-0 lsb-release libfontconfig1 libx11-6 libice6 libsm6 libgl1 libnotify-bin libsecret-tools
+chmod +x ./SotNRandomizerLauncher
+./SotNRandomizerLauncher
+```
+
+- BizHawk starts through `EmuHawkMono.sh`. Managed setup installs [SotnRandoTools dependencies](https://github.com/sotnrando/SotnRandoTools#installation-linux) for Mono. For imported installations select the folder containing the script and manage your own plugins and Lua configuration.
+- Seed generation uses Node.js. The launcher handles PPF patching and disc error correction directly.
+- LiveSplit, its pipe bridge, Area Randomizer and the map tracker are Windows programs. For these features install Wine with 32-bit support, `wine` and `winepath` on PATH, and a working .NET Framework 4.8 environment in the same Wine prefix. Launch from that environment. If you only need BizHawk, disable LiveSplit in Configure. The managed autosplitter forwards its Lua commands to LiveSplit via the bridge.
+- Desktop alerts use `notify-send`. Remembering a racer ID needs `secret-tool` and an unlocked Secret Service keyring. Use `./SotNRandomizerLauncher --online` to open matchmaking.
+
+## Building and testing
+
+Use the .NET 11 SDK. Run `dotnet build SotNRandomizerLauncher.sln` for development. For a self-contained release run `build-launcher.cmd` on Windows or `sh build-launcher.sh` on Linux. Run `python package.py win-x64` or `python3 package.py linux-x64` to create the portable ZIP under `artifacts`.
+
+```sh
+dotnet run --project tests/Launcher.Tests.csproj
+lua5.4 tests/online_race.lua
+lua5.4 tests/autosplitter.lua
+```
+
+The headless tests render the launcher windows and check the patcher, generator arguments, lobby and settings. On Windows they also exercise the LiveSplit bridge. Use `dotnet run --project tests/Launcher.Tests.csproj -- --emulator /path/to/isolated/BizHawk` to boot a synthetic test cartridge and check Lua. Linux CI runs this under Xvfb.
+
+For an optional local PSX test, place a disposable BizHawk 2.10 installation under `tests/bin/Debug/net11.0/Test BizHawk`. Run `dotnet run --project tests/Launcher.Tests.csproj -- --game <disc-folder> <generator-folder> [tools-zip]`. The disc folder should contain one CUE, the US Track 1 and Track 2 BIN files and one 512 KiB BIOS. Use the folder containing `randomizer.exe` or `randomize` as the generator folder. The test replaces the test emulator's settings, boots a randomized copy and runs both Lua scripts. Game files and test output stay local.
 
 ## FAQ / Common Issues
 
@@ -54,7 +87,5 @@ No. Distributing the game is not allowed. Please, don't ask for it through issue
 - [Area Randomizer Map Tracker](https://github.com/MottZilla/SOTN_AR_MAPPER) - Allows you to have a map helper to track Area Rando doors.
 - [Bounty Hunter Tool](https://github.com/MottZilla/BountyHunterTool) - Used to generate the cards for Bounty Hunter seeds.
 - [SotN Rando Tools](https://github.com/TalicZealot/SotnRandoTools) - Adds a tracker for your current randomizer progress in-game, along with other features.
-- [ppfdev/applyppf3_vc.exe](https://github.com/meunierd/ppf) - Applies the PPF patch to a BIN file.
-- [error_recalc](https://www.romhacking.net/utilities/1264/) - Executes the ECC/EDC recalculation to prevent errors.
 - [NymaFast Core](https://github.com/MottZilla/SOTN_NymaFastCore) - Adds more memory and faster load times to the emulator.
 - [Inno Setup](https://jrsoftware.org/isinfo.php) - Used to build the Installer

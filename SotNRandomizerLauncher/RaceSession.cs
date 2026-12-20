@@ -50,7 +50,27 @@ namespace SotNRandomizerLauncher
             this.format = format;
         }
 
-        public void SetReady(bool value) => ready = value;
+        public void SetReady(bool value)
+        {
+            if (value)
+            {
+                // The queue and chat need only an account. Check this installation
+                // before telling the server it can lock the roster and launch.
+                using var setup = new RaceGame();
+                try { setup.ValidateGame(); }
+                catch (Exception error) when (error is InvalidOperationException or IOException or UnauthorizedAccessException)
+                {
+                    lobby.RequireSetup(error.Message, false);
+                    return;
+                }
+                if (!setup.GeneratorInstalled)
+                {
+                    lobby.RequireSetup("Install the randomizer to generate the shared race seed.", true);
+                    return;
+                }
+            }
+            ready = value;
+        }
 
         public async Task Send(string text)
         {
@@ -58,7 +78,7 @@ namespace SotNRandomizerLauncher
             catch (Exception ex)
             {
                 if (!cancel.IsCancellationRequested)
-                    System.Windows.Forms.MessageBox.Show(lobby, ex.Message, "Message not sent");
+                    MessageBox.Show(lobby, ex.Message, "Message not sent");
             }
         }
 
@@ -86,7 +106,6 @@ namespace SotNRandomizerLauncher
 
         private async Task<JObject> Find()
         {
-            using (var setup = new RaceGame()) setup.Validate();
             var ticket = new { category = format.Category, preset_code = format.Preset, mode = "bizhawk" };
             searching = true;
             while (true)

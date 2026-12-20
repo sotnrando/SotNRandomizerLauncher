@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -18,7 +18,7 @@ namespace SotNRandomizerLauncher
         BlueDanube,
         RoyalPurple,
         PinkPassion,
-        WhiteKnight,    
+        WhiteKnight,
         ShadowPrince,
         Disabled
     }
@@ -27,7 +27,7 @@ namespace SotNRandomizerLauncher
     {
         GoldTrim,
         BronzeTrim,
-        SilverTrim,        
+        SilverTrim,
         OnyxTrim,
         CoralTrim,
         SlateTrim,
@@ -210,19 +210,14 @@ namespace SotNRandomizerLauncher
             return (AlucardLiner)localIdx;
         }
 
-        public static void InstallCustomSkin()
+        public static void InstallCustomSkin(string track1Path)
         {
             // if(palette == AlucardPalettes.Disabled && liner == AlucardLiner.Disabled) return;
             List<ushort> paletteWrites = WritesFromPalette(GetSelectedPalette(true));
             List<ushort> linerWrites = WritesFromLiner(GetSelectedLiner(true));
             long offset = 0x0;
             // Retrieve the file, setup the offsets, and do the writes using BinaryEditor.cs
-            string track1Path = LauncherClient.GetConfigValue("Track1Path");
-            string track1FileName = Path.GetFileName(track1Path);
-            string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
-            string randomPath = Path.Combine(currentAppDirectory, "files", "randomized");
-            track1Path = Path.Combine(randomPath, track1FileName);
-            var fs = new FileStream(track1Path, FileMode.Open, FileAccess.ReadWrite);
+            using var fs = new FileStream(track1Path, FileMode.Open, FileAccess.ReadWrite);
             BinaryEditor editor = new BinaryEditor(fs);
             int i = 0;
             // Apply Palette Colors
@@ -285,7 +280,7 @@ namespace SotNRandomizerLauncher
                     offset = editor.WriteShort(offset, wolfLinerWrites[i]);
                 }
             }
-            fs.Close();
+
         }
     }
 }

@@ -1,16 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class frmAreaRandoOptions : Form
+    public partial class frmAreaRandoOptions : LauncherWindow
     {
         public AreaRandoOptions areaRando;
         public frmAreaRandoOptions()
@@ -26,7 +24,7 @@ namespace SotNRandomizerLauncher
 
         private void cbRandomStartingPoint_CheckedChanged(object sender, EventArgs e)
         {
-            cb2Castle.Enabled = cbRandomStartingPoint.Checked;
+            cb2Castle.IsEnabled = cbRandomStartingPoint.Checked;
             if (!cbRandomStartingPoint.Checked) cb2Castle.Checked = false;
         }
 
@@ -46,7 +44,7 @@ namespace SotNRandomizerLauncher
         string ConvertRelicToID(string relic)
         {
             string tmpRelic = relic.ToLower();
-            tmpRelic.Replace(" ", "");
+            tmpRelic = tmpRelic.Replace(" ", "");
             return tmpRelic;
         }
     }

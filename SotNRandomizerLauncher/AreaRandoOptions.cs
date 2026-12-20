@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -24,21 +24,17 @@ namespace SotNRandomizerLauncher
             this.StartingRelic = "leapstone";
         }
 
-        public string GenerateArguments(string binFile)
+        public string[] GenerateArguments(string binFile)
         {
             // During randomization, generate a copy of the bin through the Randomizer
             // Then use that BIN here and delete it after the PPF has been created.
             this.StartingRelic = this.StartingRelic.Replace(" ", "");
-            string arguments = $"-input \"{binFile}\" -output \"{binFile}\" -arearando -arearelic \"{this.StartingRelic}\"";
-
-            if (this.BlockCavernsOnFirstVisit) arguments += " -areablockcaverns";
-            if (this.RandomStartingPoint)
-            {
-                arguments += (this.SPIncludeSecondCastle) ? " -sprando2nd" : "-sprando";
-            }
-            if (this.DisableFlash) arguments += "-flashdisable";
-            arguments += " -createppf -executepatch -terminate";
-            return arguments;
+            var arguments = new List<string> { "-input", binFile, "-output", binFile, "-arearando", "-arearelic", StartingRelic };
+            if (BlockCavernsOnFirstVisit) arguments.Add("-areablockcaverns");
+            if (RandomStartingPoint) arguments.Add(SPIncludeSecondCastle ? "-sprando2nd" : "-sprando");
+            if (DisableFlash) arguments.Add("-flashdisable");
+            arguments.AddRange(["-createppf", "-executepatch", "-terminate"]);
+            return arguments.ToArray();
         }
     }
 }

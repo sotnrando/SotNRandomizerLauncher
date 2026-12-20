@@ -1,15 +1,13 @@
 using Newtonsoft.Json.Linq;
 using System;
-using System.Drawing;
 using System.Linq;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    internal sealed class OnlineRaces : UserControl
+    internal sealed class OnlineRaces : Page
     {
         private readonly TextBox server = new TextBox { Text = "http://127.0.0.1:8000" };
         private readonly TextBox name = new TextBox { MaxLength = 40 };
@@ -17,16 +15,16 @@ namespace SotNRandomizerLauncher
         private readonly Button create = new Button { Text = "Create racer" };
         private readonly Button login = new Button { Text = "Sign in" };
         private readonly CheckBox show = new CheckBox { Text = "Show private ID" };
-        private readonly CheckBox remember = new CheckBox { Text = "Stay signed in on this PC", Visible = false };
-        private readonly ComboBox rules = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+        private readonly CheckBox remember = new CheckBox { Text = "Stay signed in on this PC", IsVisible = false };
+        private readonly ComboBox rules = new ComboBox();
         private readonly Button standings = new Button { Text = "Season standings" };
         private readonly Button home = new Button { Text = "Back to launcher" };
         private readonly Button refresh = new Button { Text = "Refresh standings" };
-        private readonly Label profile = new Label { UseMnemonic = false };
-        private readonly Label leaders = new Label { UseMnemonic = false };
+        private readonly Label profile = new Label {  };
+        private readonly Label leaders = new Label {  };
         private readonly Label goal = new Label();
         private readonly Button find = new Button { Text = "Find race" };
-        private readonly Label status = new Label { BackColor = Color.White, Padding = new Padding(10), UseMnemonic = false };
+        private readonly Label status = new Label { Background = Brushes.White, Padding = new Thickness(10) };
         private RaceApi api;
         private RaceApi guest;
         private readonly RaceAlerts alerts;
@@ -44,15 +42,15 @@ namespace SotNRandomizerLauncher
         private readonly Button check = new Button { Text = "Check active race" };
         private readonly Button last = new Button { Text = "Last results" };
         private readonly Button abandon = new Button();
-        private readonly Label identity = new Label { UseMnemonic = false, AutoEllipsis = true };
-        private readonly Label recovery = new Label { UseMnemonic = false, Padding = new Padding(9), BackColor = Color.White };
+        private readonly Label identity = new Label { AutoEllipsis = true };
+        private readonly Label recovery = new Label { Padding = new Thickness(9), Background = Brushes.White };
         private readonly RaceLobby lobby = new RaceLobby();
         private readonly Label privateId = new Label { Text = "Private racer ID" };
         private readonly Control[] credentials;
         private JObject active;
         private int lastRace;
         private bool accountOpen;
-        private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 1000 };
+        private readonly DispatcherTimer timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private DateTime deadline;
 
         public OnlineRaces(bool demo, RaceAlerts alerts)
@@ -62,16 +60,16 @@ namespace SotNRandomizerLauncher
             if (demo)
             {
                 server.Text = "http://127.0.0.1:8011";
-                server.ReadOnly = true;
+                server.IsReadOnly = true;
             }
             else server.Text = RaceAccount.DefaultServer() ?? server.Text;
-            Font = new Font("Segoe UI", 14, GraphicsUnit.Pixel);
-            AutoScaleMode = AutoScaleMode.None;
-            BackColor = Color.FromArgb(240, 243, 249);
-            ForeColor = Color.FromArgb(27, 39, 63);
-            Size = new Size(739, 497);
+            FontSize = 14;
+            FontFamily = Layout.Ui;
+            Background = Layout.Rgb(240, 243, 249);
+            Foreground = Layout.Rgb(27, 39, 63);
+            Width = 739; Height = 497;
             Place(new Label { Text = demo ? "Ranked races   /   Local test" : "Ranked races",
-                Font = new Font("Segoe UI", 22, FontStyle.Bold, GraphicsUnit.Pixel) }, 18, 13, 455, 36);
+                FontSize = 22, FontWeight = FontWeight.Bold }, 18, 13, 455, 36);
             Place(home, 509, 13, 210, 34);
             var address = new Label { Text = "Server address" };
             var newName = new Label { Text = "New racer name" };
@@ -93,26 +91,26 @@ namespace SotNRandomizerLauncher
             rules.SelectedIndex = demo ? 2 : 0;
             Place(rules, 20, 161, 231);
             Place(find, 262, 155, 208, 40);
-            find.BackColor = Color.FromArgb(38, 73, 137);
-            find.ForeColor = Color.White;
-            find.FlatStyle = FlatStyle.Flat;
+            find.Background = Layout.Rgb(38, 73, 137);
+            find.Foreground = Brushes.White;
+            find.Flat = true;
             Place(recovery, 20, 210, 450, 100);
             Place(check, 20, 325, 156, 36);
             Place(last, 182, 325, 140, 36);
             Place(abandon, 328, 325, 142, 36);
             Place(status, 20, 381, 450, 97);
-            Place(new Label { Text = "Your season", Font = new Font(Font, FontStyle.Bold) }, 495, 62, 224);
-            profile.BackColor = Color.White;
-            profile.Padding = new Padding(8);
+            Place(new Label { Text = "Your season", FontWeight = FontWeight.Bold }, 495, 62, 224);
+            profile.Background = Brushes.White;
+            profile.Padding = new Thickness(8);
             Place(profile, 495, 86, 224, 124);
-            Place(new Label { Text = "Top racers by Elo", Font = new Font(Font, FontStyle.Bold) }, 495, 220, 224);
+            Place(new Label { Text = "Top racers by Elo", FontWeight = FontWeight.Bold }, 495, 220, 224);
             Place(leaders, 495, 246, 224, 144);
-            standings.BackColor = Color.FromArgb(38, 73, 137);
-            standings.ForeColor = Color.White;
-            standings.FlatStyle = FlatStyle.Flat;
+            standings.Background = Layout.Rgb(38, 73, 137);
+            standings.Foreground = Brushes.White;
+            standings.Flat = true;
             Place(standings, 495, 399, 224, 38);
             Place(refresh, 495, 443, 224, 35);
-            Controls.Add(lobby);
+            Children.Add(lobby);
             lobby.Hide();
             lobby.Ready += value => session?.SetReady(value);
             lobby.Chat += async text => { if (session != null) await session.Send(text); };
@@ -130,8 +128,8 @@ namespace SotNRandomizerLauncher
                 }
             };
             status.Text = "Create a racer or sign in with a private ID. Save that ID to sign in again. Only use HTTP for test accounts on a trusted network.";
-            show.CheckedChanged += (s, e) => key.UseSystemPasswordChar = !show.Checked;
-            server.TextChanged += (s, e) =>
+            show.IsCheckedChanged += (s, e) => key.UseSystemPasswordChar = !show.Checked;
+            server.OnChange(TextBox.TextProperty, (s, e) =>
             {
                 warmup?.Cancel();
                 // Never poll a partially typed or unconfirmed address.
@@ -142,15 +140,15 @@ namespace SotNRandomizerLauncher
                 key.Clear();
                 UpdateControls();
                 status.Text = "Sign in with a racer ID issued by this server.";
-            };
+            });
             home.Click += (s, e) => { show.Checked = false; HomeRequested?.Invoke(this, e); };
             refresh.Click += async (s, e) => await LoadStandings();
             standings.Click += async (s, e) =>
             {
-                using (var view = new StandingsForm(api, Format)) view.ShowDialog(this);
+                await new StandingsForm(api, Format).ShowDialog((Window)TopLevel.GetTopLevel(this));
                 await LoadStandings();
             };
-            rules.SelectedIndexChanged += async (s, e) =>
+            rules.SelectionChanged += async (s, e) =>
             {
                 if (joining) return;
                 UpdateControls();
@@ -168,10 +166,10 @@ namespace SotNRandomizerLauncher
                         || session != current || current.Submitted) return;
                     confirmedForfeit = true;
                 }
-                lobby.Stop.Enabled = false;
+                lobby.Stop.IsEnabled = false;
                 cancel.Cancel();
             };
-            Disposed += (s, e) => { timer.Dispose(); warmup?.Cancel(); guest?.Dispose(); api?.Dispose(); };
+            DetachedFromVisualTree += (s, e) => { timer.Stop(); warmup?.Cancel(); guest?.Dispose(); api?.Dispose(); };
             UpdateControls();
         }
 
@@ -187,7 +185,7 @@ namespace SotNRandomizerLauncher
                 return;
             }
             alerts.Watch(guest);
-            if (origin != null && Visible) await WakeServer(origin);
+            if (origin != null && IsVisible) await WakeServer(origin);
         }
 
         public async Task Join(RaceSearch search)
@@ -311,49 +309,49 @@ namespace SotNRandomizerLauncher
         private void Place(Control c, int x, int y, int width, int height = 26)
         {
             c.SetBounds(x, y, width, height);
-            Controls.Add(c);
+            Children.Add(c);
         }
 
         private void UpdateControls()
         {
             bool idle = session == null && !signingIn && !joining && !refreshing;
-            home.Enabled = session == null && !signingIn && !joining;
-            alerts.Enabled = idle;
-            alerts.Watch(home.Enabled && active == null ? api ?? guest : null);
-            refresh.Enabled = idle && api != null;
-            standings.Enabled = idle && api?.HasStandings == true;
+            home.IsEnabled = session == null && !signingIn && !joining;
+            alerts.IsEnabled = idle;
+            alerts.Watch(home.IsEnabled && active == null ? api ?? guest : null);
+            refresh.IsEnabled = idle && api != null;
+            standings.IsEnabled = idle && api?.HasStandings == true;
             if (api == null)
             {
                 profile.Text = "Sign in to see your Elo, experience and placements.";
                 leaders.Text = "Select a category after signing in.";
             }
-            create.Enabled = server.Enabled = name.Enabled = idle && api == null;
+            create.IsEnabled = server.IsEnabled = name.IsEnabled = idle && api == null;
             bool signed = api?.UserId != null;
             bool dashboard = signed && !accountOpen;
-            foreach (var control in credentials) control.Visible = !signed;
-            identity.Visible = account.Visible = signed;
+            foreach (var control in credentials) control.IsVisible = !signed;
+            identity.IsVisible = account.IsVisible = signed;
             identity.Text = name.Text;
-            account.Enabled = idle;
+            account.IsEnabled = idle;
             account.Text = accountOpen ? "Done" : "Racer ID";
-            if (accountOpen) privateId.Visible = key.Visible = show.Visible = true;
-            remember.Visible = !signed && !demo && RaceAccount.HostedOrigin(server.Text) != null;
-            remember.Enabled = create.Enabled;
-            key.ReadOnly = !create.Enabled;
-            login.Enabled = idle;
+            if (accountOpen) privateId.IsVisible = key.IsVisible = show.IsVisible = true;
+            remember.IsVisible = !signed && !demo && RaceAccount.HostedOrigin(server.Text) != null;
+            remember.IsEnabled = create.IsEnabled;
+            key.IsReadOnly = !create.IsEnabled;
+            login.IsEnabled = idle;
             login.Text = signed ? "Sign out" : "Sign in";
             if (signed) login.SetBounds(368, 55, 102, 32);
             else login.SetBounds(330, 197, 140, 32);
-            rules.Visible = goal.Visible = find.Visible = recovery.Visible = check.Visible = dashboard;
-            rules.Enabled = idle && active == null;
-            check.Enabled = last.Enabled = abandon.Enabled = idle;
-            last.Visible = dashboard && lastRace > 0 && active == null;
+            rules.IsVisible = goal.IsVisible = find.IsVisible = recovery.IsVisible = check.IsVisible = dashboard;
+            rules.IsEnabled = idle && active == null;
+            check.IsEnabled = last.IsEnabled = abandon.IsEnabled = idle;
+            last.IsVisible = dashboard && lastRace > 0 && active == null;
             bool final = active != null && RaceSession.Final(active, api.UserId);
             bool running = (string)active?["status"] == "STARTED";
             bool automatic = (string)(active?["options"] as JObject)?["automation"] == "bizhawk";
-            abandon.Visible = dashboard && active != null && !final;
+            abandon.IsVisible = dashboard && active != null && !final;
             abandon.Text = running ? "Forfeit" : (bool?)active?["roster_locked"] == true ? "Cancel race" : "Leave lobby";
             find.Text = active == null ? "Find race" : final ? "View results" : running ? "Reconnect" : "Rejoin lobby";
-            find.Enabled = idle && signed && (active == null ? !Format.FirstBoss || api.HasFirstDracula : automatic);
+            find.IsEnabled = idle && signed && (active == null ? !Format.FirstBoss || api.HasFirstDracula : automatic);
             goal.Text = Format.FirstBoss ? "First Dracula   ·   Defeat both forms as Richter\r\nVanilla with dialogue and cutscene skips"
                 : Format.Safe ? "Safe   ·   Defeat final Dracula\r\nEveryone plays the same randomized seed."
                 : "Any%   ·   Defeat final Dracula\r\nVanilla with dialogue and cutscene skips";
@@ -438,13 +436,13 @@ namespace SotNRandomizerLauncher
             {
                 if (!api.Local && !SaveAccount(null))
                 {
-                    status.Text = "Cannot remove the saved ID. Check permissions on the launcher folder in LocalAppData.";
+                    status.Text = "Cannot remove the saved ID. Check your account storage permissions.";
                     return;
                 }
                 alerts.Watch(null);
                 api.Dispose();
                 api = null;
-                if (guest == null) guest = new RaceApi(server.Text.Trim());
+                if (guest == null) guest = new RaceApi((server.Text ?? "").Trim());
                 key.Clear();
                 name.Clear();
                 remember.Checked = show.Checked = false;
@@ -456,7 +454,7 @@ namespace SotNRandomizerLauncher
                 UpdateControls();
                 return;
             }
-            string value = saved ?? (register ? name : key).Text.Trim();
+            string value = saved ?? ((register ? name : key).Text ?? "").Trim();
             if (value.Length == 0)
             {
                 status.Text = register ? "Choose a new racer name." : "Enter your private racer ID.";
@@ -467,7 +465,7 @@ namespace SotNRandomizerLauncher
             status.Text = "Connecting... A sleeping host may take about a minute to start.";
             try
             {
-                api = new RaceApi(server.Text.Trim());
+                api = new RaceApi((server.Text ?? "").Trim());
                 var user = await api.SignIn(value, register);
                 if (IsDisposed) return;
                 name.Text = (string)user["visual_name"];
@@ -496,7 +494,7 @@ namespace SotNRandomizerLauncher
 
         private bool SaveAccount(string id)
         {
-            try { RaceAccount.Save(server.Text.Trim(), id); return true; }
+            try { RaceAccount.Save((server.Text ?? "").Trim(), id); return true; }
             catch (System.IO.IOException) { return false; }
             catch (UnauthorizedAccessException) { return false; }
             catch (System.Security.Cryptography.CryptographicException) { return false; }
@@ -511,7 +509,8 @@ namespace SotNRandomizerLauncher
             cancel = new CancellationTokenSource();
             lobby.Reset();
             lobby.Show();
-            lobby.BringToFront();
+            lobby.ZIndex = 1;
+            lobby.Stop.Focus();
             joining = true;
             UpdateControls();
             try
@@ -523,7 +522,11 @@ namespace SotNRandomizerLauncher
             }
             catch (Exception ex)
             {
-                if (!cancel.IsCancellationRequested) status.Text = ex.Message;
+                if (!cancel.IsCancellationRequested)
+                {
+                    status.Text = ex.Message;
+                    MessageBox.Show(this, ex.Message, "Matchmaking", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
                 else if (session != null)
                 {
                     try

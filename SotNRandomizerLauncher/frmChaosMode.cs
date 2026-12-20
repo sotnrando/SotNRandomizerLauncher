@@ -1,18 +1,16 @@
-﻿using Newtonsoft.Json;
+using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class frmChaosMode : Form
+    public partial class frmChaosMode : LauncherWindow
     {
         List<PresetInfo> presets;
         Dictionary<string, PresetInfo> presetDictionary;
@@ -38,7 +36,7 @@ namespace SotNRandomizerLauncher
             { "Full Chaos", new  List<string> { "All Settings!"} },
             { "QoL", new  List<string> { "Magic Vessels", "Tournament Mode", "Anti Freeze", "Fast Warps", "Remove Prologue", "Guaranteed Drops", "Easy Mode", "Single-Hit Gears"} },
             { "Chaos Castle", new  List<string> { "Tournament Mode Disabled", "Complexity", "Relic Extension", "Area Randomizer", "Starting Zone", "Unlocked Mode", "Fast Warps", "Relic Surprise!", "That's My Purse!", "Reverse Library Card", "Library Shortcut", "Reverse Teleporter", "Spike Room", "Zero-dollar Relic", "Open Clock Statue"} },
-        }; 
+        };
 
         public frmChaosMode()
         {

@@ -1,20 +1,17 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
-using System.Configuration;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class frmConfigure : Form
+    public partial class frmConfigure : LauncherWindow
     {
 
         bool initialSetup = true;
@@ -43,10 +40,7 @@ namespace SotNRandomizerLauncher
 
         private void CheckFields()
         {
-            if(txtBiosPath.Text != "" && txtCuePath.Text != "" && txtTrack1Path.Text != "" && txtTrack2Path.Text != "")
-            {
-                btnContinue.Enabled = true;
-            }
+            btnContinue.IsEnabled = new[] { txtBiosPath, txtCuePath, txtTrack1Path, txtTrack2Path }.All(c => !string.IsNullOrWhiteSpace(c.Text));
             if (LauncherClient.GetConfigValue("ImportedUser") != null)
             {
                 btnReinstall.Hide();
@@ -77,7 +71,7 @@ namespace SotNRandomizerLauncher
             txtTrack2Path.Text =  GetConfigValue("Track2Path");
             initialSetup = LauncherClient.IsInitialSetup();
             ChangeCoreData();
-            
+
             if (!initialSetup)
             {
                 cbImport.Hide();
@@ -90,11 +84,11 @@ namespace SotNRandomizerLauncher
             {
 
             }
-        }        
+        }
 
         private string GetConfigValue(string config)
         {
-            return LauncherClient.GetConfigValue(config);       
+            return LauncherClient.GetConfigValue(config) ?? "";
         }
 
         private void btnUploadTrack1_Click(object sender, EventArgs e)
@@ -126,7 +120,7 @@ namespace SotNRandomizerLauncher
 
         private void btnExit_Click(object sender, EventArgs e)
         {
-            Application.Exit();
+            Dialogs.Exit();
         }
 
         private async void btnContinue_Click(object sender, EventArgs e)
@@ -137,6 +131,14 @@ namespace SotNRandomizerLauncher
                 return;
             }
 
+            btnContinue.IsEnabled = false;
+            try { await CompleteSetup(); }
+            catch (Exception error) { MessageBox.Show(error.Message, "Setup failed"); }
+            finally { btnContinue.IsEnabled = true; }
+        }
+
+        private async Task CompleteSetup()
+        {
             if (cbImport.Checked)
             {
                 DialogResult result = MessageBox.Show(
@@ -172,9 +174,9 @@ namespace SotNRandomizerLauncher
                 {
                     MessageBox.Show($"Error while downloading tools: {ex.Message}. Setup cancelled.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
-                }                
+                }
                 this.Close();
-            }            
+            }
         }
 
         void StoreCores()
@@ -187,14 +189,14 @@ namespace SotNRandomizerLauncher
         void ImportProcess()
         {
             frmImport frmImport = new frmImport(this);
-            frmImport.ShowDialog();
+            frmImport.ShowModal();
             if (this.importConfirmed)
-            {                
+            {
                 StoreCores();
                 LauncherClient.SwapCores(true, false);
                 LauncherClient.InstallAreaRando();
                 LauncherClient.InstallMapTracker();
-            }            
+            }
         }
 
         async Task NewUserProcess()
@@ -236,7 +238,7 @@ namespace SotNRandomizerLauncher
 
         private void cbAreaRando_CheckedChanged(object sender, EventArgs e)
         {
-            
+
         }
 
         private void cbMapTracker_CheckedChanged(object sender, EventArgs e)
@@ -259,7 +261,7 @@ namespace SotNRandomizerLauncher
                 MessageBox.Show("No randomized ROM found. Start by generating a PPF and patching it from the main menu!", "No randomized ROM", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
-            Process.Start(randomizedRomPath);
+            Platform.OpenFolder(randomizedRomPath);
         }
 
         private void btnSharePPF_Click(object sender, EventArgs e)
@@ -272,7 +274,7 @@ namespace SotNRandomizerLauncher
             string randomizedRomPath = Path.Combine(currentAppDirectory, "files", "randomized");
             string track1FileName = $"{Path.GetFileNameWithoutExtension(LauncherClient.GetConfigValue("Track1Path"))}.ppf";
             string sourcePpf = Path.Combine(randomizedRomPath, track1FileName);
-            File.Copy(sourcePpf, targetPath);
+            if (!string.IsNullOrEmpty(targetPath)) File.Copy(sourcePpf, targetPath, true);
         }
 
         private void btnDeleteCustomPresets_Click(object sender, EventArgs e)
@@ -301,7 +303,8 @@ namespace SotNRandomizerLauncher
             string currentAppDirectory = AppDomain.CurrentDomain.BaseDirectory;
             string customPresetsPath = Path.Combine(currentAppDirectory, "files", "customPresets");
             string bizHawkPresetsPath = Path.Combine(LauncherClient.GetConfigValue("BizHawkPath"), "ExternalTools", "SotnRandoTools", "Presets");
-            if (customPresets == null && !Directory.Exists(customPresetsPath))
+            Directory.CreateDirectory(bizHawkPresetsPath);
+            if (!Directory.Exists(customPresetsPath))
             {
                 Directory.CreateDirectory(customPresetsPath);
             }
@@ -330,13 +333,16 @@ namespace SotNRandomizerLauncher
         private async void btnReinstall_Click(object sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show("This will uninstall all tools and download them again, deleting all custom configs and settings for them. Are you sure?", "Reinstall Tools", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-            if (result != DialogResult.Yes) return;            
-            LauncherClient.DeleteLiveSplit();
-            LauncherClient.DeleteRandoTools();
-            LauncherClient.DeleteBizHawk();
-
-            await NewUserProcess();
-            await LauncherClient.InitialSetupDone();
+            if (result != DialogResult.Yes) return;
+            try
+            {
+                LauncherClient.DeleteManagedApp("LiveSplit");
+                LauncherClient.DeleteManagedApp("RandoTools");
+                LauncherClient.DeleteManagedApp("BizHawk");
+                await NewUserProcess();
+                await LauncherClient.InitialSetupDone();
+            }
+            catch (Exception error) { MessageBox.Show(error.Message, "Reinstall failed"); }
         }
 
         private void cbOpenRandomizerTools_CheckedChanged(object sender, EventArgs e)

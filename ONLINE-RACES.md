@@ -4,7 +4,7 @@ Choose **Matchmaking** under **Community and Tools** in the launcher or run `Sot
 
 ## Connect to the hosted ladder
 
-Hosts can follow the adjacent SotNAPI checkout's `docs/hosting.md` and run `configure-online.cmd` once Render is live. If the organizer gave you `SotN-Online.zip`, close the launcher and extract the update into a backup copy of your configured installation beside the existing launcher executable. Run **Play Online.cmd**. The bundled public address in `baseFiles\matchmaking-server.txt` takes priority over the last successful HTTPS address. Without either, the panel defaults to the local server. You can also enter an HTTPS root yourself. Check the organizer's address before entering your ID.
+After building and packaging each platform as described in the [build guide](readme.MD#building-and-testing), hosts can follow the adjacent SotNAPI checkout's `docs/hosting.md` and run `configure-online.cmd` once Render is live. If the organizer gave you `SotN-Online.zip`, close the launcher and extract the update into a backup copy of your configured installation beside the existing launcher executable. Run **Play Online.cmd**. On Linux use the matching **SotN-Online-linux-x64.zip** and run `./SotNRandomizerLauncher --online`. The bundled public address in `baseFiles\matchmaking-server.txt` takes priority over the last successful HTTPS address. Without either, the panel defaults to the local server. You can also enter an HTTPS root yourself. Check the organizer's address before entering your ID.
 
 Opening Matchmaking automatically wakes the server. Allow about a minute after inactivity. Create a new account on the hosted ladder. Local test IDs only work on their original database. Select **Stay signed in on this PC** before signing in or registering to remember one hosted account. Windows protects the saved ID for the current Windows user and server in `%LOCALAPPDATA%\SotNRandomizerLauncher\racer.dat`. **Sign out** removes the saved ID. Keep your own private backup. Avoid saved sign-in on shared PCs.
 
@@ -16,7 +16,7 @@ Choose a category and **Find race**, or select **Join queue** on the waiting-pla
 
 Choose **Ready** when you want to play. Choose **Wait for more** to undo it before everyone is ready. With two or more racers, the last Ready locks the roster and opens BizHawk. Leaving an open lobby resets readiness for those remaining. Cancelling after lock cancels the waiting game for everyone.
 
-Start a **new game** in BizHawk. It pauses near the start until everyone loads the same image, then releases on the shared countdown. The Lua console hides automatically. Keep the launcher and race emulator running. Avoid speed changes, rewind, old saves and save states.
+Start a **new game** in BizHawk. It pauses near the start until everyone loads the same image, then releases on the shared countdown. On Windows the Lua console hides automatically. On Linux keep it open while racing. Keep the launcher and race emulator running. Avoid speed changes, rewind, old saves and save states.
 
 * **First Dracula** uses Vanilla with dialogue and cutscene skips. Defeat both forms as Richter.
 * **Speedrun / Any%** uses the same Vanilla enhancements. Defeat final Dracula.
@@ -39,15 +39,10 @@ With a Debug build, run **test-online.cmd** in the adjacent SotNAPI folder. Two 
 
 ## Setup on a new installation
 
-Build the WinForms launcher with the .NET Framework 4.8 targeting pack, NuGet package restore and MSBuild. For a local Debug build without release signing, run these from a Visual Studio developer shell.
-
-```powershell
-nuget restore SotNRandomizerLauncher.sln
-msbuild SotNRandomizerLauncher\SotNRandomizerLauncher.csproj /p:Configuration=Debug /p:SignManifests=false /p:GenerateManifests=false
-```
+Follow the [desktop setup instructions](readme.MD#setup) for your operating system. For a Debug build use `dotnet build SotNRandomizerLauncher.sln` with the .NET 11 SDK. On Linux, start the launcher with `./SotNRandomizerLauncher --online`. Remembered accounts use the desktop keyring through `secret-tool`.
 
 Complete normal launcher setup first. Select a clean US two-track game with matching BIN filenames and CUE in the same folder, a working US BIOS and BizHawk. Boot BizHawk once to confirm its config and firmware. Open **Randomizer** in the main launcher to install the generator for all three categories. Use matching generator versions. The integration was tested with BizHawk 2.10, Nymashock and CompiledRandomizer v26.11.10. The API must advertise `launcher_protocol` version 2 at `/new/racing/season`.
 
-The Lua overlay runs in a dedicated BizHawk session. It adds no disc menu. Online mode uses a temporary configuration and memory card, and skips custom skins, LiveSplit and regular launcher patches. Allow about 600 MB of temporary space per racer. Avoid relying on online saves for later play. If an interrupted session leaves files in `%TEMP%\sotn-<guid>`, check that the emulator has closed before removing that session folder.
+The Lua overlay runs in a dedicated BizHawk session. It adds no disc menu. Online mode uses a temporary configuration and memory card, and skips custom skins, LiveSplit and regular launcher patches. Allow about 600 MB of temporary space per racer. Avoid relying on online saves for later play. If an interrupted session leaves files in the system temporary directory under `sotn-<guid>`, check that the emulator has closed before removing that session folder.
 
 To exercise the detector alone, run `lua tests/online_race.lua` with Lua 5.4 from this repository. It simulates a fresh start, cancellation, finish notifications, a prologue victory, misleading boss HP changes and the final hit.

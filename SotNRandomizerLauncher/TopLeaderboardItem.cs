@@ -1,22 +1,20 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
-using System.Drawing;
 using System.Linq;
 using System.Net.Http;
 using System.Reflection.Emit;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class TopLeaderboardItem : UserControl
+    public partial class TopLeaderboardItem : Page
     {
         private string imageUrl;
-        private Color textColor;
+        private IBrush textColor;
         private string seedUrl;
 
         [Category("Data")]
@@ -106,14 +104,14 @@ namespace SotNRandomizerLauncher
             {
                 if (imageUrl != value)
                 {
-                    imageUrl = value;                   
+                    imageUrl = value;
                 }
             }
         }
 
         [Category("Data")]
         [Description("Sets the text color.")]
-        public Color TextColor
+        public IBrush TextColor
         {
             get { return textColor; }
             set
@@ -137,13 +135,13 @@ namespace SotNRandomizerLauncher
                     byte[] imageBytes = await client.GetByteArrayAsync(url);
                     using (var stream = new System.IO.MemoryStream(imageBytes))
                     {
-                        pbUserIcon.Image = Image.FromStream(stream);
+                        pbUserIcon.Image = new Bitmap(stream);
                     }
                 }
             }
             catch (Exception)
             {
-                
+
             }
         }
 
@@ -165,16 +163,16 @@ namespace SotNRandomizerLauncher
 
         void LoadColors()
         {
-            lblPlayerName.ForeColor = this.textColor;
-            lblPlayerTitle.ForeColor = this.textColor;
-            lblPosition.ForeColor = this.textColor;
-            lblSeed.ForeColor = this.textColor;
-            lblTime.ForeColor = this.textColor;
+            lblPlayerName.Foreground = this.textColor;
+            lblPlayerTitle.Foreground = this.textColor;
+            lblPosition.Foreground = this.textColor;
+            lblSeed.Foreground = this.textColor;
+            lblTime.Foreground = this.textColor;
         }
 
         private void TopLeaderboardItem_Load(object sender, EventArgs e)
         {
-            
+
         }
 
         public void LoadItem()
@@ -182,7 +180,7 @@ namespace SotNRandomizerLauncher
             LoadImageAsync(this.imageUrl);
             if (this.textColor == null)
             {
-                this.TextColor = Color.White;   
+                this.TextColor = Brushes.White;
             }
             LoadColors();
         }
@@ -192,9 +190,9 @@ namespace SotNRandomizerLauncher
 
         }
 
-        private void lblSeed_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void lblSeed_LinkClicked(object sender, EventArgs e)
         {
-            if(this.seedUrl != null) Process.Start(this.seedUrl);
+            if(this.seedUrl != null) Platform.OpenUrl(this.seedUrl);
         }
     }
 }

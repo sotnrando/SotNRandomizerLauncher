@@ -1,17 +1,15 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
 using System.Diagnostics;
-using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class frmTutorials : Form
+    public partial class frmTutorials : LauncherWindow
     {
         public frmTutorials()
         {
@@ -31,12 +29,12 @@ namespace SotNRandomizerLauncher
         void ChangeTutorialTab(Label tutorialLabel)
         {
             HideAllPictures();
-            foreach (Label label in this.Controls.OfType<Label>())
+            foreach (Label label in this.Children.OfType<Label>())
             {
                 if (label is LinkLabel || label.Tag != null) continue;
                 if(label != tutorialLabel)
                 {
-                    label.Hide();                    
+                    label.Hide();
                 }
                 else
                 {
@@ -47,7 +45,7 @@ namespace SotNRandomizerLauncher
 
         void HideAllLabels()
         {
-            foreach (Label label in this.Controls.OfType<Label>())
+            foreach (Label label in this.Children.OfType<Label>())
             {
                 if (label is LinkLabel || label.Tag != null) continue;
                 label.Hide();
@@ -56,7 +54,7 @@ namespace SotNRandomizerLauncher
 
         void HideAllPictures()
         {
-            foreach (PictureBox pbox in this.Controls.OfType<PictureBox>())
+            foreach (PictureBox pbox in this.Children.OfType<PictureBox>())
             {
                 pbox.Hide();
             }
@@ -65,7 +63,7 @@ namespace SotNRandomizerLauncher
         void ChangeTutorialTabToPicture(PictureBox tutorialBox)
         {
             HideAllLabels();
-            foreach (PictureBox pbox in this.Controls.OfType<PictureBox>())
+            foreach (PictureBox pbox in this.Children.OfType<PictureBox>())
             {
                 if (pbox != tutorialBox)
                 {
@@ -80,23 +78,23 @@ namespace SotNRandomizerLauncher
 
         void SetTutorialColor(Button btnLabel)
         {
-            foreach (Button btn in this.Controls.OfType<Button>())
+            foreach (Button btn in this.Children.OfType<Button>())
             {
                 if (btn.Tag == null || btn.Tag.ToString() != "btn") continue;
                 if (btn != btnLabel)
                 {
-                    btn.BackColor = Color.Transparent;
+                    btn.Background = Brushes.Transparent;
                 }
                 else
                 {
-                    btn.BackColor = Color.IndianRed;
+                    btn.Background = Brushes.IndianRed;
                 }
             }
         }
 
-        private void lblSymphonyRando_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        private void lblSymphonyRando_LinkClicked(object sender, EventArgs e)
         {
-            Process.Start("https://www.symphonyrando.fun/");
+            Platform.OpenUrl("https://www.symphonyrando.fun/");
         }
 
         private void btnLauncher_Click(object sender, EventArgs e)
@@ -111,7 +109,7 @@ namespace SotNRandomizerLauncher
 
         private void btnLongLibraryDiscord_Click(object sender, EventArgs e)
         {
-            Process.Start("https://discord.gg/mNQ5Ye9juf");        
+            Platform.OpenUrl("https://discord.gg/mNQ5Ye9juf");
         }
 
         private void btnBack_Click(object sender, EventArgs e)
@@ -139,12 +137,12 @@ namespace SotNRandomizerLauncher
 
         private void btnAreaRandoTutorial_Click(object sender, EventArgs e)
         {
-            
+
         }
 
         public void OpenAreaRandoTutorial()
         {
-            
+
         }
     }
 }

@@ -1,16 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Data;
-using System.Drawing;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
-using System.Windows.Forms;
 
 namespace SotNRandomizerLauncher
 {
-    public partial class frmProfile : Form
+    public partial class frmProfile : LauncherWindow
     {
         public frmProfile()
         {
@@ -20,7 +18,7 @@ namespace SotNRandomizerLauncher
         private void btnReturn_Click(object sender, EventArgs e)
         {
             this.Close();
-        }        
+        }
 
         private void frmProfile_Load(object sender, EventArgs e)
         {
@@ -46,7 +44,7 @@ namespace SotNRandomizerLauncher
             if (playerId == null || playerId == "")
             {
                 frmUploadPlayerId frmUploadPlayerId = new frmUploadPlayerId();
-                frmUploadPlayerId.ShowDialog();
+                frmUploadPlayerId.ShowModal();
             }
             if (LauncherClient.GetConfigValue("PlayerDiscordId") == null || LauncherClient.GetConfigValue("PlayerDiscordId") == "") return;
             cntLeaderboards1.Hide();

@@ -1,146 +1,105 @@
-﻿using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using Newtonsoft.Json;
+using Avalonia.Controls.Primitives;
 
-namespace SotNRandomizerLauncher
+namespace SotNRandomizerLauncher;
+
+internal sealed class ResultsTable : ScrollViewer
 {
-    public partial class frmPresetList : Form
+    private readonly StackPanel rows = new();
+    private int[] widths;
+    private readonly List<Label[]> cells = new();
+    public event Action<int> Sort;
+    protected override Type StyleKeyOverride => typeof(ScrollViewer);
+
+    public ResultsTable()
     {
-        private string sortColumn;
-        private bool sortAscending;
+        Content = rows;
+        Background = Brushes.White;
+        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
+        VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+    }
 
-        public frmPresetList()
+    public void SetColumns(string[] headers, int[] sizes)
+    {
+        widths = sizes;
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        rows.Children.Add(row);
+        for (int i = 0; i < headers.Length; i++)
         {
-            InitializeComponent();
+            int index = i;
+            var header = new Button { Text = headers[i], Width = sizes[i], Height = 28,
+                Background = Sort == null ? Brushes.Gainsboro : Brushes.RoyalBlue,
+                Foreground = Sort == null ? Brushes.Black : Brushes.White };
+            header.Click += (_, _) => Sort?.Invoke(index);
+            row.Children.Add(header);
         }
+    }
 
-        private void MoveColumnToEnd(string columnName)
+    public void SetCount(int count)
+    {
+        while (cells.Count > count)
         {
-            if (dataGridViewPresets.Columns.Contains(columnName))
-            {
-                // Get the highest DisplayIndex of the current columns
-                int maxDisplayIndex = dataGridViewPresets.Columns.Cast<DataGridViewColumn>()
-                    .Max(col => col.DisplayIndex);
-
-                // Set the specified column's DisplayIndex to max + 1
-                dataGridViewPresets.Columns[columnName].DisplayIndex = maxDisplayIndex;
-            }
+            rows.Children.RemoveAt(cells.Count);
+            cells.RemoveAt(cells.Count - 1);
         }
-
-        private void MoveColumnToPosition(string columnName, int position)
+        while (cells.Count < count)
         {
-            if (!dataGridViewPresets.Columns.Contains(columnName)) return;
-            dataGridViewPresets.Columns[columnName].DisplayIndex = position;
+            var row = new StackPanel { Orientation = Orientation.Horizontal,
+                Background = cells.Count % 2 == 0 ? Brushes.White : Layout.Rgb(247, 249, 253) };
+            var values = widths.Select(w => new Label { Width = w, Height = 26, AutoEllipsis = true,
+                Padding = new Thickness(3, 0), VerticalContentAlignment = VerticalAlignment.Center }).ToArray();
+            row.Children.AddRange(values);
+            rows.Children.Add(row);
+            cells.Add(values);
         }
+    }
 
-        private void SetupDataGridView()
+    public void SetRow(int index, object[] values, IBrush brush)
+    {
+        for (int i = 0; i < values.Length; i++)
         {
-            dataGridViewPresets.AutoGenerateColumns = true;
-            dataGridViewPresets.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.AllCells;
-
-            // Handle column sorting
-            dataGridViewPresets.ColumnHeaderMouseClick += dataGridViewPresets_ColumnHeaderMouseClick;
+            var cell = cells[index][i];
+            cell.Text = values[i]?.ToString() ?? "";
+            cell.Foreground = brush;
         }
+    }
+}
 
-        private void dataGridViewPresets_ColumnHeaderMouseClick(object sender, DataGridViewCellMouseEventArgs e)
+public sealed class frmPresetList : LauncherWindow
+{
+    public frmPresetList()
+    {
+        Title = "List of Presets and Categories";
+        Width = 919;
+        Height = 412;
+        CanResize = true;
+        var table = new ResultsTable();
+        Content = table;
+        var path = Path.Combine(LauncherClient.GetConfigValue("RandomizerPath"), "Randomizer", "preset-data.json");
+        var presets = JsonConvert.DeserializeObject<List<PresetInfo>>(File.ReadAllText(path));
+        var rows = presets.Select(p => new string[] { p.Name, string.Join(", ", p.Author ?? []), p.MetaComplexity,
+            p.MetaExtension, p.KnowledgeCheck, p.TimeFrame, p.ModdedLevel, p.CastleType, p.ItemStats, p.TransformEarly,
+            p.TransformFocus, p.WinCondition }).ToList();
+        string[] headers = ["Name", "Author", "Complexity", "Extension", "Knowledge Required", "Pace", "Mod Level",
+            "Castle Type", "Random Stats", "Early Transforms", "Transform Focus", "Win Condition"];
+        int last = -1;
+        bool ascending = false;
+        void Sort(int column)
         {
-            string columnName = dataGridViewPresets.Columns[e.ColumnIndex].DataPropertyName;
-            var currentData = (List<PresetInfo>)dataGridViewPresets.DataSource;
-
-            // Toggle sort order
-            if(sortColumn == columnName)
-            {
-                sortAscending = !sortAscending;
-            }
-            else
-            {
-                sortAscending = true;
-            }
-            var sortedData = sortAscending
-                ? currentData
-                    .OrderBy(p => p.GetType().GetProperty(columnName).GetValue(p))
-                    .ThenBy(p => p.Name)
-                    .ToList()
-                : currentData
-                    .OrderByDescending(p => p.GetType().GetProperty(columnName).GetValue(p))
-                    .ThenByDescending(p => p.Name)
-                    .ToList();
-
-            dataGridViewPresets.DataSource = null; // Clear current binding
-            dataGridViewPresets.DataSource = sortedData;
-            sortColumn = columnName;
-
-            // Optional: Customize the DataGridView
-            dataGridViewPresets.Columns["Description"].Visible = false;
-            dataGridViewPresets.Columns["Id"].Visible = false;
-            dataGridViewPresets.Columns["Name"].HeaderText = "Name";
-            dataGridViewPresets.Columns["KnowledgeCheck"].HeaderText = "Knowledge Required";
-            dataGridViewPresets.Columns["TimeFrame"].HeaderText = "Pace";
-            dataGridViewPresets.Columns["ModdedLevel"].HeaderText = "Mod Level";
-            dataGridViewPresets.Columns["CastleType"].HeaderText = "Castle Type";
-            dataGridViewPresets.Columns["TransformEarly"].HeaderText = "Early Transforms";
-            dataGridViewPresets.Columns["TransformFocus"].HeaderText = "Transform Focus";
-            dataGridViewPresets.Columns["WinCondition"].HeaderText = "Win Condition";
-            dataGridViewPresets.Columns["MetaExtension"].HeaderText = "Extension";
-            dataGridViewPresets.Columns["MetaComplexity"].HeaderText = "Complexity";
-            dataGridViewPresets.Columns["ItemStats"].HeaderText = "Random Stats";
-            MoveColumnToEnd("TransformEarly");
-            MoveColumnToEnd("TransformFocus");
-            MoveColumnToEnd("WinCondition");
-            MoveColumnToPosition("MetaComplexity", 2);
-            MoveColumnToPosition("MetaExtension", 3);
+            ascending = last != column || !ascending;
+            last = column;
+            var sorted = rows.OrderBy(row => row[column]).ThenBy(row => row[0]);
+            int i = 0;
+            foreach (var row in ascending ? sorted.AsEnumerable() : sorted.Reverse()) table.SetRow(i++, row, Brushes.Black);
         }
-
-        private Dictionary<string, PresetInfo> presetDictionary;
-        void GetPresets()
-        {
-            string jsonFilePath = Path.Combine(LauncherClient.GetConfigValue("RandomizerPath"), "Randomizer", "preset-data.json");
-            string jsonString = File.ReadAllText(jsonFilePath);
-            var presets = JsonConvert.DeserializeObject<List<PresetInfo>>(jsonString);
-
-            // Sort presets by Name
-            presets.Sort((preset1, preset2) => string.Compare(preset1.Name, preset2.Name));
-
-            // Store presets in a dictionary for quick lookup
-            presetDictionary = presets.ToDictionary(p => p.Name, p => p);
-            // Bind DataGridView to the presets
-            dataGridViewPresets.DataSource = null; // Clear any previous binding
-            dataGridViewPresets.AutoGenerateColumns = true; // Automatically generate columns from properties
-            dataGridViewPresets.DataSource = presets;
-
-            // Optional: Customize the DataGridView
-            dataGridViewPresets.Columns["Description"].Visible = false;
-            dataGridViewPresets.Columns["Id"].Visible = false;
-            dataGridViewPresets.Columns["Name"].HeaderText = "Name";
-            dataGridViewPresets.Columns["KnowledgeCheck"].HeaderText = "Knowledge Required";
-            dataGridViewPresets.Columns["TimeFrame"].HeaderText = "Pace";
-            dataGridViewPresets.Columns["ModdedLevel"].HeaderText = "Mod Level";
-            dataGridViewPresets.Columns["CastleType"].HeaderText = "Castle Type";
-            dataGridViewPresets.Columns["TransformEarly"].HeaderText = "Early Transforms";
-            dataGridViewPresets.Columns["TransformFocus"].HeaderText = "Transform Focus";
-            dataGridViewPresets.Columns["WinCondition"].HeaderText = "Win Condition";
-            dataGridViewPresets.Columns["MetaExtension"].HeaderText = "Extension";
-            dataGridViewPresets.Columns["MetaComplexity"].HeaderText = "Complexity";
-            dataGridViewPresets.Columns["ItemStats"].HeaderText = "Random Stats";
-            MoveColumnToEnd("TransformEarly");
-            MoveColumnToEnd("TransformFocus");
-            MoveColumnToEnd("WinCondition");
-            MoveColumnToPosition("MetaComplexity", 2);
-            MoveColumnToPosition("MetaExtension", 3);
-        }
-
-        private void frmPresetList_Load(object sender, EventArgs e)
-        {
-            GetPresets();
-            SetupDataGridView();
-        }
+        table.Sort += Sort;
+        table.SetColumns(headers, headers.Select((title, i) => Math.Clamp(14 + 7 * Math.Max(title.Length,
+            rows.Select(r => r[i]?.Length ?? 0).DefaultIfEmpty().Max()), 80, 650)).ToArray());
+        table.SetCount(rows.Count);
+        Sort(0);
     }
 }
